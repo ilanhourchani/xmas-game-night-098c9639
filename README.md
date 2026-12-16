@@ -1,6 +1,6 @@
-# Soirée jeux de Noël
+# Xmas Game Night
 
-Une appli d'une seule page pour une soirée jeux à quatre : un quiz de 150 questions (musique, géographie, cinéma, inventions, Noël) auquel on répond sur son téléphone, un assistant pour Hitster Bingo, un compteur de points pour les autres jeux et un récap de fin de soirée.
+Une appli d'une seule page pour une soirée jeux à quatre : un quiz de 150 questions, un jeu de rythme « Dis-le en rythme » (musique, géographie, cinéma, inventions, Noël) auquel on répond sur son téléphone, un assistant pour Hitster Bingo, un compteur de points pour les autres jeux et un récap de fin de soirée.
 
 - Ouvrez le site sur la télé ou l'ordinateur : cet écran garde les scores.
 - Les joueurs scannent le QR code affiché pour rejoindre depuis leur téléphone. Aucun compte nécessaire.
