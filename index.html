@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Christmas Game Night</title>
-<meta name="claude:search" content="A Christmas family game night host app in a bold year-in-review style, with huge type, saturated colour fields and pulsing contour shapes. It keeps score for four players with photo trading cards, runs a quiz show style trivia round that players answer on their phones, helps run a music bingo board game with a category wheel and timer, scores any off-screen game, and ends with a swipeable recap story and podium.">
+<title>Soirée jeux de Noël</title>
+<meta name="claude:search" content="A French-language Christmas family game night host app in a bold year-in-review style, with huge type, saturated colour fields and pulsing contour shapes. It keeps score for four players with photo trading cards, runs a quiz show style trivia round with 150 questions on music, geography, cinema and inventions that players answer on their phones, helps run a music bingo board game with a category wheel and timer, scores any off-screen game, and ends with a swipeable recap story and podium.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -157,68 +157,183 @@ dialog::backdrop{background:#000c}
 </head>
 <body>
 <canvas id="snow"></canvas>
-<div id="app"><div class="band f-red"><div class="wrap"><h1>Christmas Game Night</h1><p>Loading…</p></div></div></div>
+<div id="app"><div class="band f-red"><div class="wrap"><h1>Soirée jeux de Noël</h1><p>Chargement…</p></div></div></div>
 <canvas id="fx"></canvas>
-<dialog id="dlg"><p id="dlgT"></p><div class="row"><button class="dark" id="dlgY">Yes</button><button class="line" id="dlgN">Cancel</button></div></dialog>
+<dialog id="dlg"><p id="dlgT"></p><div class="row"><button class="dark" id="dlgY">Oui</button><button class="line" id="dlgN">Annuler</button></div></dialog>
 <script>
 {
 /* ================= state ================= */
-const PAL=[['Red','#ff2e4c'],['Lime','#c6f432'],['Ice','#7fd6ff'],['Pink','#ff7eb6'],['Gold','#ffc42e'],['Violet','#b59cff']];
-const DEF={players:[{name:'Player 1',color:'#ff2e4c',score:0},{name:'Player 2',color:'#c6f432',score:0},{name:'Player 3',color:'#7fd6ff',score:0},{name:'Player 4',color:'#ff7eb6',score:0}],
+const PAL=[['Rouge','#ff2e4c'],['Citron vert','#c6f432'],['Bleu glacier','#7fd6ff'],['Rose','#ff7eb6'],['Or','#ffc42e'],['Violet','#b59cff']];
+const DEF={players:[{name:'Joueur 1',color:'#ff2e4c',score:0},{name:'Joueur 2',color:'#c6f432',score:0},{name:'Joueur 3',color:'#7fd6ff',score:0},{name:'Joueur 4',color:'#ff7eb6',score:0}],
   log:[],sound:true,myqs:'',pts:{triv:500,trivBonus:500,hit:200,bingo:1000},fast:null,code:null};
 let S,view='home',T={phase:null},H={side:'A',cat:null,rot:0,end:0,right:[]},Qn='';
-let room=null,peers=[],isPhone=location.hash==='#play',net=null,netStatus='Connecting…',started=false,bcT=null;
+let room=null,peers=[],isPhone=location.hash==='#play',net=null,netStatus='Connexion…',started=false,bcT=null;
 let P={pid:null,g:null,lastQid:null,a:null,cf:null,photo:null,name:'',code:null,editing:false};
 let timerId,hId,AC,parts=[],fxOn=false;
 try{S=JSON.parse(localStorage.getItem('xgn1'))}catch(e){}
 if(!S||!S.players)S=structuredClone(DEF);
-S.players.forEach((p,i)=>{if(!PAL.some(x=>x[1]===p.color))p.color=DEF.players[i]?.color||'#ff2e4c'});
+S.players.forEach((p,i)=>{if(!PAL.some(x=>x[1]===p.color))p.color=DEF.players[i]?.color||'#ff2e4c';const m=/^Player (\d)$/.exec(p.name);if(m)p.name='Joueur '+m[1]});
 S.pts=Object.assign({},DEF.pts,S.pts||{});
 const save=()=>{try{localStorage.setItem('xgn1',JSON.stringify(S))}catch(e){}};
 try{const pp=JSON.parse(localStorage.getItem('xgnP')||'{}');P.photo=pp.photo||null;P.name=pp.name||'';P.id=pp.id||null}catch(e){}
 const saveP=()=>{try{localStorage.setItem('xgnP',JSON.stringify({photo:P.photo,name:P.name,pid:P.pid,code:P.code,id:P.id}))}catch(e){}};
 
 const QS=[
-["Which reindeer has a very shiny red nose?","Rudolph","Dasher","Comet","Blitzen"],
-["In 'The Twelve Days of Christmas', what arrives on the fifth day?","Five gold rings","Five geese a-laying","Five French hens","Five swans a-swimming"],
-["Which country started the tradition of decorated Christmas trees in homes?","Germany","England","Norway","Canada"],
-["Under which plant are you supposed to kiss?","Mistletoe","Holly","Ivy","Pine"],
-["In Home Alone, where is the McCallister family flying to?","Paris","London","Rome","Miami"],
-["What is the name of the Grinch's dog?","Max","Buddy","Rex","Scout"],
-["Which song begins 'Dashing through the snow'?","Jingle Bells","Let It Snow","Sleigh Ride","Winter Wonderland"],
-["In the song, what is Frosty the Snowman's nose?","A button","A carrot","A piece of coal","A cherry"],
-["In the movie Elf, what does Buddy pour on his spaghetti?","Maple syrup","Ketchup","Chocolate sauce","Gravy"],
-["How many reindeer are named in 'Twas the Night Before Christmas'?","8","6","9","12"],
-["Which red Christmas plant comes from Mexico?","Poinsettia","Holly","Amaryllis","Cyclamen"],
-["Which is the best-selling single of all time?","White Christmas","All I Want for Christmas Is You","Last Christmas","Jingle Bell Rock"],
-["In which year was 'All I Want for Christmas Is You' released?","1994","1989","1999","2004"],
-["In which year was Wham!'s 'Last Christmas' released?","1984","1979","1988","1992"],
-["What is Scrooge's first name in A Christmas Carol?","Ebenezer","Jacob","Bob","Fezziwig"],
-["Counting Marley, how many ghosts visit Scrooge?","4","3","5","2"],
-["Which sweet is shaped like a shepherd's crook?","Candy cane","Lollipop","Gingerbread man","Toffee"],
-["In which country is fried chicken from KFC a popular Christmas meal?","Japan","Brazil","Australia","South Korea"],
-["Which of these is NOT one of Santa's original reindeer?","Sparky","Prancer","Cupid","Vixen"],
-["What was the first tinsel made of?","Real silver","Paper","Glass","Tin foil"],
-["Who is the Pumpkin King in The Nightmare Before Christmas?","Jack Skellington","Oogie Boogie","Sally","Zero"],
-["What do Dutch children put by the fireplace for Sinterklaas?","Their shoes","Their socks","A carrot","A letter"],
-["Which movie has the line 'Keep the change, ya filthy animal'?","Home Alone","Elf","The Santa Clause","Jingle All the Way"],
-["What is the Grinch's town called?","Whoville","Snowville","Pinewood","Mistletown"],
-["Which fruit traditionally goes in the toe of a stocking?","An orange","An apple","A banana","A pear"],
-["What game wouldn't the other reindeer let Rudolph join?","Reindeer games","Snowball fights","Sleigh races","Hide and seek"],
-["What colour is the Grinch?","Green","Blue","Red","Purple"],
-["How many sides does a snowflake usually have?","6","4","5","8"],
-["Who played Kevin in Home Alone?","Macaulay Culkin","Elijah Wood","Haley Joel Osment","Kieran Culkin"],
-["Which British Christmas dessert is often set on fire before serving?","Christmas pudding","Trifle","Mince pie","Yule log"],
-["The French Bûche de Noël cake is shaped like what?","A log","A star","A sleigh","A bell"],
-["What is the snowman called in Frozen?","Olaf","Sven","Kristoff","Marshmallow"],
-["Who wrote and sang 'Feliz Navidad'?","José Feliciano","Ricky Martin","Julio Iglesias","Enrique Iglesias"],
-["Who composed the music for The Nutcracker ballet?","Tchaikovsky","Mozart","Beethoven","Vivaldi"],
-["Which is NOT one of the four elf food groups in Elf?","Gingerbread","Candy","Candy corn","Syrup"],
-["In The Polar Express, what is the first gift of Christmas?","A sleigh bell","A toy train","A ticket","A snow globe"],
-["Gingerbread houses became popular after which fairy tale?","Hansel and Gretel","Little Red Riding Hood","Cinderella","Snow White"],
-["What do people traditionally leave out for Santa in the US?","Milk and cookies","Tea and cake","Hot chocolate and toast","Juice and crackers"],
-["What does Santa say?","Ho ho ho","Ha ha ha","Hee hee hee","Yo yo yo"],
-["In 'The Twelve Days of Christmas', what is in the pear tree?","A partridge","A turtle dove","A robin","A swan"]
+/* Musique */
+["Musique","Quel groupe a chanté « Bohemian Rhapsody » ?","Queen","The Beatles","ABBA","U2"],
+["Musique","Quel chanteur faisait le célèbre « moonwalk » ?","Michael Jackson","Elvis Presley","Prince","Freddie Mercury"],
+["Musique","Avec quelle chanson ABBA a-t-il gagné l'Eurovision en 1974 ?","Waterloo","Mamma Mia","Dancing Queen","Fernando"],
+["Musique","Qui chante « Je te promets » (1986) ?","Johnny Hallyday","Michel Sardou","Eddy Mitchell","Florent Pagny"],
+["Musique","Qui chante « L'été indien » ?","Joe Dassin","Claude François","Mike Brant","Hervé Vilard"],
+["Musique","Quel chanteur était accompagné de ses Clodettes ?","Claude François","Mike Brant","Michel Delpech","Dave"],
+["Musique","Comment s'appelle le chanteur de U2 ?","Bono","Sting","Morrissey","Slash"],
+["Musique","Quel instrument a rendu Jean-Michel Jarre célèbre ?","Le synthétiseur","Le violon","La batterie","La harpe"],
+["Musique","Qui chante « Macarena », l'éternelle danse des mariages ?","Los del Río","Gipsy Kings","Enrique Iglesias","Ricky Martin"],
+["Musique","De quel pays vient le duo casqué Daft Punk ?","France","Belgique","Royaume-Uni","Allemagne"],
+["Musique","Quel groupe a chanté « Wonderwall » ?","Oasis","Blur","Radiohead","Coldplay"],
+["Musique","Qui chante « Alors on danse » (2009) ?","Stromae","Gims","Christophe Maé","Bénabar"],
+["Musique","Quelle chanteuse a chanté « Like a Virgin » ?","Madonna","Cyndi Lauper","Kylie Minogue","Whitney Houston"],
+["Musique","Qui chante « Les lacs du Connemara » ?","Michel Sardou","Renaud","Francis Cabrel","Alain Souchon"],
+["Musique","Combien de cordes a une guitare classique ?","6","4","7","8"],
+["Musique","Quel groupe a chanté « Hotel California » ?","Eagles","The Doors","Fleetwood Mac","Dire Straits"],
+["Musique","Qui chante « La Bohème » ?","Charles Aznavour","Jacques Brel","Gilbert Bécaud","Georges Brassens"],
+["Musique","Qui chante « My Heart Will Go On », la chanson de Titanic ?","Céline Dion","Lara Fabian","Mylène Farmer","Whitney Houston"],
+["Musique","Quel rappeur a chanté « Lose Yourself » ?","Eminem","50 Cent","Snoop Dogg","Jay-Z"],
+["Musique","Quel groupe français chante « L'Aventurier » ?","Indochine","Téléphone","Noir Désir","Trust"],
+["Musique","Qui présente l'émission « N'oubliez pas les paroles ! » ?","Nagui","Jean-Pierre Foucault","Cyril Hanouna","Arthur"],
+["Musique","De quelle ville venaient les Beatles ?","Liverpool","Manchester","Londres","Birmingham"],
+["Musique","Qui chante « Sapés comme jamais », lunettes noires sur le nez ?","Gims","Booba","Soprano","Orelsan"],
+["Musique","Comment s'appelle « Le lion est mort ce soir » en anglais ?","The Lion Sleeps Tonight","Eye of the Tiger","Circle of Life","Hakuna Matata"],
+["Musique","Quel est le vrai prénom de Johnny Hallyday ?","Jean-Philippe","Jean-Pierre","Jean-Paul","Jean-Luc"],
+["Musique","Quelle chanteuse a sorti « Rolling in the Deep » ?","Adele","Amy Winehouse","Duffy","Lady Gaga"],
+["Musique","Quel groupe chante « Smells Like Teen Spirit » ?","Nirvana","Pearl Jam","Metallica","Green Day"],
+["Musique","Combien de touches compte un piano classique ?","88","72","96","100"],
+["Musique","Qui a composé « La Lettre à Élise » ?","Beethoven","Mozart","Chopin","Bach"],
+["Musique","Avec qui Luis Fonsi chante-t-il « Despacito » ?","Daddy Yankee","Shakira","J Balvin","Pitbull"],
+["Musique","Qui chante « Comme un avion sans aile » ?","Charlélie Couture","Jean-Louis Aubert","Alain Bashung","Laurent Voulzy"],
+["Musique","Quelle chanteuse était surnommée « la Môme » ?","Édith Piaf","Dalida","Barbara","Juliette Gréco"],
+["Musique","De quel pays vient le tube « Gangnam Style » ?","Corée du Sud","Japon","Chine","Thaïlande"],
+["Musique","Quel groupe a chanté « Take On Me » ?","a-ha","Duran Duran","Depeche Mode","Tears for Fears"],
+["Musique","Qui chante « Tous les garçons et les filles » ?","Françoise Hardy","Sylvie Vartan","France Gall","Sheila"],
+/* Géographie */
+["Géographie","Quelle est la capitale de l'Australie ?","Canberra","Sydney","Melbourne","Perth"],
+["Géographie","Quelle est la capitale du Canada ?","Ottawa","Toronto","Montréal","Vancouver"],
+["Géographie","Quelle est la capitale du Brésil ?","Brasília","Rio de Janeiro","São Paulo","Salvador"],
+["Géographie","Quelle est la capitale de la Suisse ?","Berne","Zurich","Genève","Lausanne"],
+["Géographie","Quelle est la capitale de la Turquie ?","Ankara","Istanbul","Izmir","Antalya"],
+["Géographie","Quelle est la capitale du Maroc ?","Rabat","Casablanca","Marrakech","Fès"],
+["Géographie","Quelle est la capitale du Japon ?","Tokyo","Kyoto","Osaka","Hiroshima"],
+["Géographie","Quelle est la capitale de la Nouvelle-Zélande ?","Wellington","Auckland","Christchurch","Queenstown"],
+["Géographie","Quel est le plus long fleuve de France ?","La Loire","La Seine","Le Rhône","La Garonne"],
+["Géographie","Quel est le plus haut sommet des Alpes ?","Le mont Blanc","Le Cervin","Le mont Rose","La Jungfrau"],
+["Géographie","Quel est le plus grand océan du monde ?","Le Pacifique","L'Atlantique","L'océan Indien","L'Arctique"],
+["Géographie","Quel est le plus grand pays du monde ?","La Russie","Le Canada","La Chine","Les États-Unis"],
+["Géographie","Dans quel pays se trouve le Machu Picchu ?","Pérou","Bolivie","Mexique","Chili"],
+["Géographie","Quelle ville est surnommée « la Grosse Pomme » ?","New York","Chicago","Los Angeles","Boston"],
+["Géographie","Dans quelle ville se trouve la Sagrada Família ?","Barcelone","Madrid","Séville","Valence"],
+["Géographie","Quel pays a la forme d'une botte ?","L'Italie","La Grèce","Le Portugal","La Croatie"],
+["Géographie","Quelle est la monnaie du Royaume-Uni ?","La livre sterling","L'euro","Le dollar","Le franc"],
+["Géographie","Quel est le plus grand désert chaud du monde ?","Le Sahara","Le Gobi","Le Kalahari","L'Atacama"],
+["Géographie","Combien d'États composent les États-Unis ?","50","48","51","52"],
+["Géographie","Quel pays est le plus peuplé du monde aujourd'hui ?","L'Inde","La Chine","Les États-Unis","L'Indonésie"],
+["Géographie","Quelle est la capitale de l'Égypte ?","Le Caire","Alexandrie","Louxor","Gizeh"],
+["Géographie","Dans quel pays se trouve Bruges ?","Belgique","Pays-Bas","Luxembourg","Allemagne"],
+["Géographie","Quel fleuve traverse Londres ?","La Tamise","La Seine","Le Danube","Le Rhin"],
+["Géographie","Quelle est la plus grande île du monde ?","Le Groenland","Madagascar","Bornéo","L'Islande"],
+["Géographie","Quelle est la capitale de la Norvège ?","Oslo","Stockholm","Helsinki","Copenhague"],
+["Géographie","Quelle est la capitale de l'Argentine ?","Buenos Aires","Santiago","Montevideo","Lima"],
+["Géographie","Quel département porte le numéro 75 ?","Paris","Rhône","Bouches-du-Rhône","Gironde"],
+["Géographie","Quelle ville est surnommée « la Ville rose » ?","Toulouse","Lyon","Bordeaux","Nice"],
+["Géographie","Où croise-t-on des kangourous en liberté ?","En Australie","Au Canada","En Argentine","En Norvège"],
+["Géographie","Quel est le plus petit pays du monde ?","Le Vatican","Monaco","Saint-Marin","Le Liechtenstein"],
+["Géographie","Quelle mer borde Marseille ?","La Méditerranée","La Manche","La mer du Nord","La mer Noire"],
+["Géographie","Quelle est la capitale de l'Irlande ?","Dublin","Belfast","Cork","Galway"],
+["Géographie","Quel pays est surnommé « le pays du Soleil-Levant » ?","Le Japon","La Chine","La Corée du Sud","La Thaïlande"],
+["Géographie","L'Everest est à la frontière entre le Népal et…","La Chine","L'Inde","Le Bhoutan","Le Pakistan"],
+["Géographie","Quelle est la capitale du Portugal ?","Lisbonne","Porto","Faro","Coimbra"],
+/* Cinéma */
+["Cinéma","Dans « Le Père Noël est une ordure », comment s'appellent les gâteaux de M. Preskovitch ?","Les doubitchous","Les chouquettes","Les kloubiks","Les babkas"],
+["Cinéma","Dans « Les Bronzés font du ski », qui dit « Sur un malentendu, ça peut marcher » ?","Jean-Claude Dusse","Popeye","Jérôme","Bernard"],
+["Cinéma","Dans quel Star Wars Dark Vador révèle-t-il « Je suis ton père » ?","L'Empire contre-attaque","Un nouvel espoir","Le Retour du Jedi","La Menace fantôme"],
+["Cinéma","Dans « Retour vers le futur », quelle voiture voyage dans le temps ?","Une DeLorean","Une Ford Mustang","Une Chevrolet Camaro","Une Pontiac Firebird"],
+["Cinéma","Dans « Le Dîner de cons », comment s'appelle le personnage de Jacques Villeret ?","François Pignon","Pierre Brochant","Juste Leblanc","Lucien Cheval"],
+["Cinéma","Dans « Les Visiteurs », comment s'appelle le personnage de Christian Clavier ?","Jacquouille la Fripouille","Godefroy de Montmirail","Jacquart le Fripon","Gontran de Bonneval"],
+["Cinéma","Quel acteur joue le capitaine Jack Sparrow ?","Johnny Depp","Orlando Bloom","Brad Pitt","Keanu Reeves"],
+["Cinéma","Dans quel Disney le petit Simba devient-il roi ?","Le Roi lion","Le Livre de la jungle","Tarzan","Bambi"],
+["Cinéma","Que veut faire E.T. avant de repartir ?","Téléphoner maison","Manger des bonbons","Faire du vélo","Regarder la télé"],
+["Cinéma","Combien de films compte la saga Harry Potter ?","8","7","6","9"],
+["Cinéma","Quel film muet français a gagné l'Oscar du meilleur film en 2012 ?","The Artist","Amélie Poulain","Intouchables","La Môme"],
+["Cinéma","Dans « Intouchables », qui joue Driss ?","Omar Sy","Jamel Debbouze","Kev Adams","Gad Elmaleh"],
+["Cinéma","Quel acteur incarne Rocky Balboa ?","Sylvester Stallone","Arnold Schwarzenegger","Bruce Willis","Jean-Claude Van Damme"],
+["Cinéma","Dans quelle ville se passe « Bienvenue chez les Ch'tis » ?","Bergues","Lille","Dunkerque","Arras"],
+["Cinéma","Dans quel film entend-on « Hasta la vista, baby » ?","Terminator 2","Predator","Total Recall","RoboCop"],
+["Cinéma","Qui a réalisé « Le Fabuleux Destin d'Amélie Poulain » ?","Jean-Pierre Jeunet","Luc Besson","Jacques Audiard","Michel Gondry"],
+["Cinéma","Quel sport est au cœur du film « Le Grand Bleu » ?","La plongée en apnée","Le surf","La voile","La natation synchronisée"],
+["Cinéma","Dans « SOS Fantômes », quel monstre géant attaque New York ?","Le bonhomme Chamallow","Un bonhomme de neige","Un ours en peluche","Un clown"],
+["Cinéma","Dans « Jurassic Park », quel dinosaure poursuit la jeep ?","Le T-rex","Le vélociraptor","Le tricératops","Le brachiosaure"],
+["Cinéma","Qui forme le duo de « La Grande Vadrouille » ?","Bourvil et Louis de Funès","Coluche et Michel Blanc","Pierre Richard et Gérard Depardieu","Jean Gabin et Lino Ventura"],
+["Cinéma","Dans « Les Tontons flingueurs », qui joue Fernand Naudin ?","Lino Ventura","Jean Gabin","Bernard Blier","Francis Blanche"],
+["Cinéma","Dans quel film d'animation un cowboy s'appelle Woody ?","Toy Story","Cars","Shrek","Le Monde de Nemo"],
+["Cinéma","Selon Forrest Gump, la vie c'est comme…","Une boîte de chocolats","Un paquet de bonbons","Une course de fond","Un jeu de cartes"],
+["Cinéma","Quel ogre vert vit dans un marais ?","Shrek","Hulk","Le Grinch","Fiona"],
+["Cinéma","Quel acteur était surnommé « Bebel » ?","Jean-Paul Belmondo","Alain Delon","Gérard Depardieu","Jean Gabin"],
+["Cinéma","Dans « Mission Cléopâtre », qui joue l'architecte Numérobis ?","Jamel Debbouze","Gérard Depardieu","Alain Chabat","Édouard Baer"],
+["Cinéma","« Il y a bien longtemps, dans une galaxie lointaine, très lointaine… » ouvre quelle saga ?","Star Wars","Star Trek","Dune","Alien"],
+["Cinéma","Qui joue Jack dans « Titanic » ?","Leonardo DiCaprio","Brad Pitt","Matt Damon","Tom Cruise"],
+["Cinéma","Qui a réalisé « Titanic » ?","James Cameron","Steven Spielberg","Ridley Scott","Martin Scorsese"],
+["Cinéma","Quelle danse fait-on dans « La Cité de la peur » ?","La Carioca","La Macarena","La Lambada","Le Madison"],
+["Cinéma","Quel personnage crie « Vers l'infini et au-delà ! » ?","Buzz l'Éclair","Woody","Rex","Zigzag"],
+["Cinéma","Quel festival de cinéma a lieu chaque mai sur la Croisette ?","Cannes","Deauville","Berlin","Venise"],
+["Cinéma","Dans « Les Bronzés », dans quel pays se trouve le club de vacances ?","La Côte d'Ivoire","Le Sénégal","Le Maroc","La Tunisie"],
+["Cinéma","Comment s'appelle le chien de Tintin ?","Milou","Idéfix","Rantanplan","Pif"],
+["Cinéma","Quel mot très long chante Mary Poppins ?","Supercalifragilisticexpialidocious","Abracadabrantesque","Bibbidi-bobbidi-boo","Hakunamatatesque"],
+/* Inventions */
+["Inventions","Qui a breveté l'ampoule électrique en 1879 ?","Thomas Edison","Nikola Tesla","Benjamin Franklin","Graham Bell"],
+["Inventions","Qu'ont inventé les frères Lumière ?","Le cinématographe","La photographie","Le téléphone","L'ampoule"],
+["Inventions","Qui a breveté le téléphone en 1876 ?","Graham Bell","Thomas Edison","Guglielmo Marconi","Samuel Morse"],
+["Inventions","Quel Français a inventé l'écriture pour les aveugles ?","Louis Braille","Louis Pasteur","Blaise Pascal","Valentin Haüy"],
+["Inventions","Dans quel pays est né le Minitel ?","La France","Le Japon","Les États-Unis","L'Allemagne"],
+["Inventions","Quelle marque a lancé la Game Boy ?","Nintendo","Sega","Sony","Atari"],
+["Inventions","Qui a fondé Apple avec Steve Wozniak ?","Steve Jobs","Bill Gates","Elon Musk","Mark Zuckerberg"],
+["Inventions","Le Rubik's Cube a été inventé dans quel pays ?","La Hongrie","La Russie","La Pologne","L'Autriche"],
+["Inventions","Qu'a inventé László Biró ?","Le stylo à bille","Le crayon à papier","Le taille-crayon","La gomme"],
+["Inventions","Qui a découvert la pénicilline ?","Alexander Fleming","Louis Pasteur","Marie Curie","Robert Koch"],
+["Inventions","Qui a mis au point le vaccin contre la rage ?","Louis Pasteur","Alexander Fleming","Edward Jenner","Marie Curie"],
+["Inventions","En quelle année l'homme a-t-il marché sur la Lune ?","1969","1965","1972","1959"],
+["Inventions","En quelle année est sorti le premier iPhone ?","2007","2005","2009","2010"],
+["Inventions","Qui a inventé le Web ?","Tim Berners-Lee","Bill Gates","Steve Jobs","Larry Page"],
+["Inventions","Quelle invention des frères Montgolfier a fait voler les premiers hommes ?","La montgolfière","L'avion","Le dirigeable","Le parachute"],
+["Inventions","Quelle marque a lancé le Walkman ?","Sony","Philips","Panasonic","Toshiba"],
+["Inventions","Quelle entreprise a inventé le Post-it ?","3M","Bic","Post","Staples"],
+["Inventions","Qui a inventé la dynamite ?","Alfred Nobel","Thomas Edison","Albert Einstein","Gustave Eiffel"],
+["Inventions","Quel support Philips a-t-il lancé en 1963 ?","La cassette audio","Le CD","Le vinyle","La disquette"],
+["Inventions","Sur quelle console Sonic est-il apparu en 1991 ?","La Mega Drive","La Super Nintendo","La PlayStation","La Game Boy"],
+["Inventions","Qu'était un Tamagotchi ?","Un animal virtuel","Une console de course","Un robot cuisinier","Une montre GPS"],
+["Inventions","Pour quelle exposition universelle a été construite la tour Eiffel ?","1889","1900","1855","1937"],
+["Inventions","Qui a créé Facebook ?","Mark Zuckerberg","Jeff Bezos","Elon Musk","Bill Gates"],
+["Inventions","Qu'avait de spécial le Concorde ?","Il volait plus vite que le son","Il avait quatre ailes","Il était électrique","Il décollait à la verticale"],
+["Inventions","Qui a mis au point le premier vaccin, contre la variole ?","Edward Jenner","Louis Pasteur","Alexander Fleming","Robert Koch"],
+/* Noël */
+["Noël","Quel renne a le nez rouge ?","Rudolph","Tornade","Comète","Éclair"],
+["Noël","Dans quel pays est née la tradition du sapin décoré dans les maisons ?","L'Allemagne","L'Angleterre","La Norvège","Le Canada"],
+["Noël","Sous quelle plante s'embrasse-t-on à Noël ?","Le gui","Le houx","Le lierre","Le sapin"],
+["Noël","Dans « Maman, j'ai raté l'avion », où part la famille de Kevin ?","Paris","Londres","Rome","Miami"],
+["Noël","Comment s'appelle le chien du Grinch ?","Max","Rex","Médor","Snoopy"],
+["Noël","Comment s'appelle « Jingle Bells » en français ?","Vive le vent","Petit Papa Noël","Mon beau sapin","Douce nuit"],
+["Noël","Qui a rendu célèbre « Petit Papa Noël » ?","Tino Rossi","Charles Trenet","Yves Montand","Bourvil"],
+["Noël","De quel pays vient l'étoile de Noël (poinsettia) ?","Le Mexique","L'Espagne","Le Brésil","L'Inde"],
+["Noël","Quel est le single le plus vendu de tous les temps ?","White Christmas","All I Want for Christmas Is You","Last Christmas","Jingle Bell Rock"],
+["Noël","En quelle année est sorti « All I Want for Christmas Is You » ?","1994","1989","1999","2004"],
+["Noël","En quelle année Wham! a sorti « Last Christmas » ?","1984","1979","1988","1992"],
+["Noël","Quel est le prénom de Scrooge dans « Un chant de Noël » ?","Ebenezer","Jacob","Bob","Fezziwig"],
+["Noël","Dans quel pays mange-t-on du poulet KFC à Noël ?","Le Japon","Le Brésil","L'Australie","La Corée du Sud"],
+["Noël","La bûche de Noël a la forme de quoi ?","Une bûche de bois","Une étoile","Un traîneau","Une cloche"],
+["Noël","Comment s'appelle le bonhomme de neige de « La Reine des neiges » ?","Olaf","Sven","Kristoff","Guimauve"],
+["Noël","Qui a composé la musique de « Casse-Noisette » ?","Tchaïkovski","Mozart","Beethoven","Vivaldi"],
+["Noël","De quelle couleur est le Grinch ?","Vert","Bleu","Rouge","Violet"],
+["Noël","Combien de branches a un flocon de neige ?","6","4","5","8"],
+["Noël","Dans « Elf », que met Buddy sur ses spaghettis ?","Du sirop d'érable","Du ketchup","Du chocolat","De la mayonnaise"],
+["Noël","Que dit le Père Noël ?","Oh oh oh","Ah ah ah","Hi hi hi","Hé hé hé"]
 ];
 
 /* ================= helpers ================= */
@@ -233,7 +348,7 @@ const SHAPES=[
  '<svg viewBox="0 0 40 40"><path fill="#0a0a0a" d="M20 2l9 12h-4l8 11h-5l8 10H4l8-10H7l8-11h-4z"/><rect x="17" y="35" width="6" height="5" fill="#0a0a0a"/></svg>',
  '<svg viewBox="0 0 40 40"><path fill="#0a0a0a" d="M20 4c-7 0-10 6-10 13v8l-4 6h28l-4-6v-8c0-7-3-13-10-13z"/><circle cx="20" cy="35" r="4" fill="#0a0a0a"/></svg>',
  '<svg viewBox="0 0 40 40"><rect x="5" y="15" width="30" height="21" rx="2" fill="#0a0a0a"/><rect x="3" y="10" width="34" height="7" rx="2" fill="#0a0a0a"/><path d="M20 10c-6-8-12-4-8 0m8 0c6-8 12-4 8 0" stroke="#0a0a0a" stroke-width="3" fill="none"/></svg>'];
-const SHAPE_NAMES=['Star','Tree','Bell','Gift'];
+const SHAPE_NAMES=['l\'étoile','le sapin','la cloche','le cadeau'];
 function face(c){return `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="${c}"/><circle cx="50" cy="60" r="30" fill="#0a0a0a"/><circle cx="39" cy="58" r="4.5" fill="${c}"/><circle cx="61" cy="58" r="4.5" fill="${c}"/><path d="M38 70q12 10 24 0" stroke="${c}" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M18 40Q46 -2 84 26L78 40z" fill="#fff"/><rect x="16" y="36" width="68" height="10" rx="5" fill="#fff"/><circle cx="84" cy="24" r="8" fill="#fff"/></svg>`}
 const pic=p=>okPhoto(p.photo)?`<img alt="" src="${p.photo}">`:face(okCol(p.color));
 function aura(cols,seed=0){let s='';
@@ -292,10 +407,10 @@ function award(pid,pts,why,g,el){
 function undo(){const l=S.log.shift();if(!l)return;S.players[l.pid].score-=l.pts;save();render()}
 const ranked=()=>S.players.map((p,i)=>({...p,i})).sort((a,b)=>b.score-a.score);
 function leaderIdx(){const r=ranked();return r[0].score>0&&r[0].score>(r[1]?.score??-1)?r[0].i:-1}
-const ord=n=>n+(['th','st','nd','rd'][n]||'th');
+const ord=n=>n===1?'1re':n+'e';
 function cardsHTML(){const L=leaderIdx(),r=ranked();
-  return `<div class="cards">${S.players.map((p,i)=>{const rk=r.findIndex(x=>x.i===i)+1;return `<div class="tc ${i===L?'lead':''}" data-pl="${i}" style="--c:${okCol(p.color)}"><div class="ph">${pic(p)}${p.score?`<span class="rk">#${rk}</span>`:''}${i===L?'<span class="lead-b">Leading</span>':''}</div><div class="bd"><div class="nm">${esc(p.name)}</div><div class="sc">${p.score.toLocaleString()}</div><div class="tag">${phoneOn(i)?'Phone connected':p.score?ord(rk)+' place':'Ready to play'}</div></div></div>`}).join('')}</div>`}
-function stripHTML(){return `<div class="strip">${S.players.map((p,i)=>`<div class="chipc" data-pl="${i}" style="--c:${okCol(p.color)}"><span class="av">${pic(p)}</span><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div>`}
+  return `<div class="cards">${S.players.map((p,i)=>{const rk=r.findIndex(x=>x.i===i)+1;return `<div class="tc ${i===L?'lead':''}" data-pl="${i}" style="--c:${okCol(p.color)}"><div class="ph">${pic(p)}${p.score?`<span class="rk">#${rk}</span>`:''}${i===L?'<span class="lead-b">En tête</span>':''}</div><div class="bd"><div class="nm">${esc(p.name)}</div><div class="sc">${p.score.toLocaleString('fr-FR')}</div><div class="tag">${phoneOn(i)?'Téléphone connecté':p.score?ord(rk)+' place':'Prêt à jouer'}</div></div></div>`}).join('')}</div>`}
+function stripHTML(){return `<div class="strip">${S.players.map((p,i)=>`<div class="chipc" data-pl="${i}" style="--c:${okCol(p.color)}"><span class="av">${pic(p)}</span><b>${esc(p.name)}</b><span>${p.score.toLocaleString('fr-FR')}</span></div>`).join('')}</div>`}
 function refreshScores(){document.querySelectorAll('[data-cards]').forEach(b=>b.innerHTML=cardsHTML());document.querySelectorAll('[data-strip]').forEach(b=>b.innerHTML=stripHTML())}
 
 /* ================= networking =================
@@ -339,7 +454,7 @@ async function seal(o){const iv=crypto.getRandomValues(new Uint8Array(12));const
 async function unseal(buf){try{const b=new Uint8Array(buf);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},CK,b.slice(12));return JSON.parse(new TextDecoder().decode(pt))}catch(_){return null}}
 const mq=()=>mqtt.connect(BROKER,{clientId:'xgn'+rnd(12),keepalive:30,reconnectPeriod:2000,connectTimeout:12000});
 async function startHostNet(){
-  try{await loadJS(MQTT_URL)}catch(e){netStatus='Phones unavailable: the connection library did not load. Check the internet and reload.';render();return}
+  try{await loadJS(MQTT_URL)}catch(e){netStatus='Téléphones indisponibles : le module de connexion n\'a pas chargé. Vérifiez internet et rechargez.';render();return}
   if(!S.code||!S.key||S.code.length<6){S.code=rnd(6);S.key=rnd(10);save()}
   await mkKey(S.key);
   const T0='xgn26/'+S.code,c=mq(),seen={};let first=true;
@@ -348,18 +463,18 @@ async function startHostNet(){
     if(first){first=false;render();loadJS(QR_URL).then(drawQR).catch(()=>{})}else broadcast()});
   c.on('message',async(t,buf)=>{const m=await unseal(buf);if(!m||typeof m.id!=='string')return;seen[m.id]=Date.now();
     if(m.t==='hello'){broadcast();return}onPlayerMsg(m,m.id)});
-  c.on('offline',()=>{netStatus='Reconnecting the phone link…'});c.on('error',()=>{});
+  c.on('offline',()=>{netStatus='Reconnexion des téléphones…'});c.on('error',()=>{});
   setInterval(()=>{const now=Date.now();for(const id in seen)if(now-seen[id]>35000){delete seen[id];dropPhone(id)}},5000)}
 async function startPhoneNet(code,key){
-  netStatus='Loading the game…';renderPhone();
-  try{await loadJS(MQTT_URL)}catch(e){netStatus='Could not load the game. Check the internet and reload.';renderPhone();return}
+  netStatus='Chargement du jeu…';renderPhone();
+  try{await loadJS(MQTT_URL)}catch(e){netStatus='Impossible de charger le jeu. Vérifiez internet et rechargez.';renderPhone();return}
   await mkKey(key);if(!P.id){P.id=rnd(10);saveP()}
-  netStatus='Finding the big screen…';renderPhone();
+  netStatus='Recherche du grand écran…';renderPhone();
   const T0='xgn26/'+code,c=mq();
   const send=async m=>{if(c.connected)c.publish(T0+'/up',await seal({...m,id:P.id}))};
-  c.on('connect',()=>{c.subscribe(T0+'/down');net={kind:'p2p',send};netStatus='Waiting for the big screen…';send({t:'hello'});if(P.pid!=null)sendMe();renderPhone()});
+  c.on('connect',()=>{c.subscribe(T0+'/down');net={kind:'p2p',send};netStatus='En attente du grand écran…';send({t:'hello'});if(P.pid!=null)sendMe();renderPhone()});
   c.on('message',async(t,buf)=>{const m=await unseal(buf);if(m&&m.t==='state'&&m.g&&Array.isArray(m.g.names)){P.g=m.g;renderPhone()}});
-  c.on('offline',()=>{netStatus='Lost connection. Reconnecting…';renderPhone()});c.on('error',()=>{});
+  c.on('offline',()=>{netStatus='Connexion perdue. Reconnexion…';renderPhone()});c.on('error',()=>{});
   setInterval(()=>{if(P.pid!=null&&!P.editing)send({t:'me',pid:P.pid,name:P.name||undefined})},10000)}
 function sendMe(){if(net&&P.pid!=null)net.send({t:'me',pid:P.pid,name:P.name||undefined,photo:P.photo||undefined})}
 function sendAns(){if(net&&P.pid!=null)net.send({t:'ans',pid:P.pid,qid:P.lastQid,a:P.a})}
@@ -368,7 +483,7 @@ function drawQR(){document.querySelectorAll('.qrc').forEach(el=>{if(typeof qrcod
 function roomPhoneNet(){net={kind:'room',send:m=>{if(m.t==='me')room.presence({r:'p',pid:m.pid,name:m.name||null});if(m.t==='ans')room.presence({r:'p',pid:m.pid,qid:m.qid,a:m.a})}}}
 async function startRoom(){
   try{room=await claude.use('room')}catch(e){room=null}
-  if(!room){netStatus='Phones need a Claude sign-in here.';render();return}
+  if(!room){netStatus='Ici, les téléphones doivent être connectés à Claude.';render();return}
   netStatus='ready';
   if(isPhone)roomPhoneNet();else net={kind:'room',send:g=>room.presence({r:'h',g}).catch(()=>{})};
   room.onPeers(ch=>{peers=ch.peers;
@@ -382,38 +497,41 @@ async function startRoom(){
 
 /* ================= views ================= */
 const app=$('#app');
-function bar(){return `<div class="top"><div class="wrap"><button class="logo" data-go="home">GAME NIGHT ’26</button><span class="sp"></span><button class="line" data-go="players">Players</button><button class="line" data-act="sound">${S.sound?'Sound on':'Sound off'}</button><button class="line" data-go="settings">Settings</button></div></div>`}
+function bar(){return `<div class="top"><div class="wrap"><button class="logo" data-go="home">SOIRÉE JEUX ’26</button><span class="sp"></span><button class="line" data-go="players">Joueurs</button><button class="line" data-act="sound">${S.sound?'Son activé':'Son coupé'}</button><button class="line" data-go="settings">Réglages</button></div></div>`}
 function go(v){view=v;if(v==='trivia'&&!T.phase)T.phase='setup';render();scrollTo(0,0)}
 function render(){if(isPhone){renderPhone();return}
   ({home:rHome,trivia:rTrivia,hitster:rHit,quick:rQuick,players:rPlayers,settings:rSettings}[view]||rHome)();broadcast()}
 function joinBox(){
-  if(net?.kind==='p2p')return `<div class="qr"><div class="code qrc">Loading code…</div><b>Scan to join</b><small>No account needed. Or open ${esc(joinURL())}</small></div>`;
-  return `<div class="qr"><b style="margin-top:0">Phones</b><p class="small">${esc(netStatus==='ready'?'Phones signed in to Claude can open this page and tap Join on this phone.':netStatus)}</p>${room?'<button class="line" data-act="phone" style="color:#fff">Join on this phone</button>':''}</div>`}
+  if(net?.kind==='p2p')return `<div class="qr"><div class="code qrc">Chargement du code…</div><b>Scannez pour jouer</b><small>Aucun compte nécessaire. Ou ouvrez ${esc(joinURL())}</small></div>`;
+  return `<div class="qr"><b style="margin-top:0">Téléphones</b><p class="small">${esc(netStatus==='ready'?'Les téléphones connectés à Claude peuvent ouvrir cette page et toucher « Jouer sur ce téléphone ».':netStatus)}</p>${room?'<button class="line" data-act="phone" style="color:#fff">Jouer sur ce téléphone</button>':''}</div>`}
 
 function rHome(){const total=S.players.reduce((a,p)=>a+p.score,0);
-  app.innerHTML=bar()+`<section class="band f-red">${aura(['#0a0a0a','#fff','#c6f432'])}<div class="wrap hero"><div><h1>Christmas<br>Game Night</h1><p>Four players. A pile of games. One scoreboard that decides who rules Christmas ${new Date().getFullYear()}.</p>
-  <div class="row"><button class="dark" data-act="wrapped">Play the Wrapped recap</button><button class="line" data-act="sleigh">Send the sleigh</button></div></div>${joinBox()}</div></section>
-  <section class="band"><div class="wrap"><div class="row" style="justify-content:space-between;margin-bottom:16px"><h2>The leaderboard</h2><span class="pill" style="background:#fff;color:#000">${total.toLocaleString()} points so far</span></div><div data-cards></div></div></section>
-  <section class="band" style="padding-top:0"><div class="wrap"><h2 style="margin-bottom:16px">Pick a game</h2><div class="games">
-   <button class="game f-lime" data-go="trivia"><h3>Christmas trivia</h3><p>Quiz-show rounds on the big screen. Answer on your phone; faster right answers score more.</p><span class="go">Play →</span></button>
-   <button class="game f-pink" data-go="hitster"><h3>Hitster Bingo</h3><p>Spin a category, beat the 25-second timer, tick who got it, shout bingo.</p><span class="go">Play →</span></button>
-   <button class="game f-ice" data-go="quick"><h3>Any other game</h3><p>Charades, Pictionary, cards. Play at the table, score it here.</p><span class="go">Score →</span></button>
-   <div class="game soon"><h3>Next up</h3><p>Space for the games you're still dreaming up.</p></div></div></div></section>
-  <section class="band" style="padding-top:0"><div class="wrap"><div class="panel"><div class="row" style="justify-content:space-between"><h3>Points feed</h3><button class="line" data-act="undo" ${S.log.length?'':'disabled'}>Undo last</button></div>
-  <div class="log">${S.log.slice(0,40).map(l=>`<div><b>${esc(S.players[l.pid]?.name)}</b><span class="muted">${esc(l.why)}</span><b>${l.pts>0?'+':''}${l.pts}</b></div>`).join('')||'<div class="muted">No points yet. Let the games begin.</div>'}</div></div></div></section>`;
+  app.innerHTML=bar()+`<section class="band f-red">${aura(['#0a0a0a','#fff','#c6f432'])}<div class="wrap hero"><div><h1>Soirée jeux<br>de Noël</h1><p>Quatre joueurs. Une pile de jeux. Un seul tableau des scores pour savoir qui règne sur Noël ${new Date().getFullYear()}.</p>
+  <div class="row"><button class="dark" data-act="wrapped">Lancer le récap de la soirée</button><button class="line" data-act="sleigh">Envoyer le traîneau</button></div></div>${joinBox()}</div></section>
+  <section class="band"><div class="wrap"><div class="row" style="justify-content:space-between;margin-bottom:16px"><h2>Le classement</h2><span class="pill" style="background:#fff;color:#000">${total.toLocaleString('fr-FR')} points pour l'instant</span></div><div data-cards></div></div></section>
+  <section class="band" style="padding-top:0"><div class="wrap"><h2 style="margin-bottom:16px">Choisissez un jeu</h2><div class="games">
+   <button class="game f-lime" data-go="trivia"><h3>Quiz</h3><p>Des manches de quiz sur le grand écran. Répondez sur votre téléphone : plus vous êtes rapide, plus vous marquez.</p><span class="go">Jouer →</span></button>
+   <button class="game f-pink" data-go="hitster"><h3>Hitster Bingo</h3><p>Faites tourner la roue, battez le chrono de 25 secondes, cochez les bonnes réponses, criez bingo.</p><span class="go">Jouer →</span></button>
+   <button class="game f-ice" data-go="quick"><h3>Autre jeu</h3><p>Mimes, Pictionary, cartes. Jouez à table, comptez les points ici.</p><span class="go">Compter →</span></button>
+   <div class="game soon"><h3>Bientôt</h3><p>De la place pour les prochains jeux.</p></div></div></div></section>
+  <section class="band" style="padding-top:0"><div class="wrap"><div class="panel"><div class="row" style="justify-content:space-between"><h3>Fil des points</h3><button class="line" data-act="undo" ${S.log.length?'':'disabled'}>Annuler le dernier</button></div>
+  <div class="log">${S.log.slice(0,40).map(l=>`<div><b>${esc(S.players[l.pid]?.name)}</b><span class="muted">${esc(l.why)}</span><b>${l.pts>0?'+':''}${l.pts}</b></div>`).join('')||'<div class="muted">Pas encore de points. Que les jeux commencent !</div>'}</div></div></div></section>`;
   refreshScores();drawQR()}
 
 function rPlayers(){
-  app.innerHTML=bar()+`<section class="band f-gold">${aura(['#0a0a0a','#fff'],2)}<div class="wrap" style="position:relative"><h2>Who's playing?</h2><p style="font-weight:600;max-width:50ch">Snap a photo and set a name for each player. Anyone who joins from their phone can do this themselves.</p></div></section>
-  <section class="band"><div class="wrap"><div class="prof">${S.players.map((p,i)=>`<div class="pc" style="--c:${okCol(p.color)}"><div class="ph">${pic(p)}<label class="cam">${p.photo?'Retake':'Take photo'}<input type="file" accept="image/*" capture="user" data-photo="${i}"></label></div>
-   <div class="bd"><input type="text" data-name="${i}" value="${esc(p.name)}" maxlength="24" aria-label="Player ${i+1} name"><div class="dots">${PAL.map(([n,c])=>`<button data-col="${i},${c}" aria-label="${n}" class="${p.color===c?'on':''}" style="background:${c}"></button>`).join('')}</div>
-   ${p.photo?`<button class="line" data-nophoto="${i}" style="margin-top:8px;min-height:38px;padding:4px 14px;font-size:14px">Remove photo</button>`:''}</div></div>`).join('')}</div>
+  app.innerHTML=bar()+`<section class="band f-gold">${aura(['#0a0a0a','#fff'],2)}<div class="wrap" style="position:relative"><h2>Qui joue ?</h2><p style="font-weight:600;max-width:50ch">Prenez une photo et choisissez un nom pour chaque joueur. Ceux qui rejoignent depuis leur téléphone peuvent le faire eux-mêmes.</p></div></section>
+  <section class="band"><div class="wrap"><div class="prof">${S.players.map((p,i)=>`<div class="pc" style="--c:${okCol(p.color)}"><div class="ph">${pic(p)}<label class="cam">${p.photo?'Reprendre':'Prendre une photo'}<input type="file" accept="image/*" capture="user" data-photo="${i}"></label></div>
+   <div class="bd"><input type="text" data-name="${i}" value="${esc(p.name)}" maxlength="24" aria-label="Nom du joueur ${i+1}"><div class="dots">${PAL.map(([n,c])=>`<button data-col="${i},${c}" aria-label="${n}" class="${p.color===c?'on':''}" style="background:${c}"></button>`).join('')}</div>
+   ${p.photo?`<button class="line" data-nophoto="${i}" style="margin-top:8px;min-height:38px;padding:4px 14px;font-size:14px">Supprimer la photo</button>`:''}</div></div>`).join('')}</div>
    <div class="row" style="margin-top:20px">${joinBox()}</div></div></section>`;drawQR()}
 
 /* ---------- trivia ---------- */
-function myQs(){return (S.myqs||'').split('\n').map(l=>l.split('|').map(s=>s.trim())).filter(a=>a.length>=5&&a.slice(0,5).every(Boolean)).map(a=>a.slice(0,5))}
-function startTrivia(n,secs,mine){const pool=mine?myQs().concat(mine==='only'?[]:QS):QS;
-  T={phase:'q',secs,i:-1,qs:shuffle(pool).slice(0,n).map(([q,...o])=>{const opts=shuffle(o);return{q,opts,cor:opts.indexOf(o[0])}}),gotTotal:S.players.map(()=>0)};nextQ()}
+function myQs(){return (S.myqs||'').split('\n').map(l=>l.split('|').map(s=>s.trim())).filter(a=>a.length>=5&&a.slice(0,5).every(Boolean)).map(a=>['Perso',...a.slice(0,5)])}
+const CATS_T=['Musique','Géographie','Cinéma','Inventions','Noël'];
+let selCats=new Set(CATS_T);
+function startTrivia(n,secs,mine){const base=QS.filter(q=>selCats.has(q[0]));const pool=mine?myQs().concat(mine==='only'?[]:base):base;
+  if(!pool.length)return;
+  T={phase:'q',secs,i:-1,qs:shuffle(pool).slice(0,n).map(([c,q,...o])=>{const opts=shuffle(o);return{c,q,opts,cor:opts.indexOf(o[0])}}),gotTotal:S.players.map(()=>0)};nextQ()}
 function nextQ(){T.i++;if(T.i>=T.qs.length){T.phase='end';render();confetti();jingle();return}
   T.phase='q';T.qid='q'+Date.now()%1e9;T.start=Date.now();T.end=T.start+T.secs*1000;T.ans={};T.got={};render();ding();runTimer()}
 function runTimer(){clearInterval(timerId);let last=-1;timerId=setInterval(()=>{if(T.phase!=='q'||view!=='trivia'){clearInterval(timerId);return}
@@ -426,39 +544,39 @@ function reveal(){if(T.phase!=='q')return;clearInterval(timerId);T.phase='rev';c
       if(a.ms!=null&&(!S.fast||a.ms<S.fast.ms)){S.fast={pid:i,ms:a.ms,q:q.q.slice(0,90)};save()}}
     T.got[i]=pts;T.gotTotal[i]+=pts});
   render();const right=Object.values(T.got).filter(v=>v>0).length;right?ding():buzz();
-  S.players.forEach((p,i)=>{if(T.got[i])setTimeout(()=>award(i,T.got[i],'Trivia','triv'),400)});
+  S.players.forEach((p,i)=>{if(T.got[i])setTimeout(()=>award(i,T.got[i],'Quiz','triv'),400)});
   if(right===S.players.length)confetti(90)}
 function rTrivia(){
   if(T.phase==='setup'){const mq=myQs().length;
-    app.innerHTML=bar()+`<section class="band f-lime">${aura(['#0a0a0a','#fff'],1)}<div class="wrap" style="position:relative"><h1 style="font-size:clamp(40px,7vw,90px)">Christmas<br>trivia</h1><p style="font-weight:600;max-width:46ch">Questions go up here. Everyone answers on their phone by tapping the matching colour, or you tap answers in for them. Right answers score ${S.pts.triv} plus up to ${S.pts.trivBonus} for speed.</p></div></section>
-    <section class="band"><div class="wrap two"><div class="panel"><h3>Set up the round</h3>
-    <label style="display:block;margin-top:14px">Questions<select id="tn"><option>5</option><option selected>10</option><option>15</option><option>20</option><option value="99">All</option></select></label>
-    <label style="display:block;margin-top:12px">Seconds per question<select id="ts"><option>15</option><option selected>20</option><option>30</option><option>45</option></select></label>
-    <label style="display:block;margin-top:12px">Question set<select id="tm"><option value="">Built-in (${QS.length})</option><option value="mix" ${mq?'':'disabled'}>Built-in plus my own (${mq})</option><option value="only" ${mq?'':'disabled'}>Only my own (${mq})</option></select></label>
-    <div class="row" style="margin-top:18px"><button data-act="tstart" style="background:var(--lime)">Start the quiz</button></div><p class="note">Write your own questions in Settings.</p></div>
+    app.innerHTML=bar()+`<section class="band f-lime">${aura(['#0a0a0a','#fff'],1)}<div class="wrap" style="position:relative"><h1 style="font-size:clamp(40px,7vw,90px)">Le grand<br>quiz</h1><p style="font-weight:600;max-width:46ch">Les questions s'affichent ici. Chacun répond sur son téléphone en touchant la bonne couleur, ou vous saisissez la réponse pour lui. Une bonne réponse rapporte ${S.pts.triv} points, plus jusqu'à ${S.pts.trivBonus} pour la rapidité.</p></div></section>
+    <section class="band"><div class="wrap two"><div class="panel"><h3>Préparer la manche</h3><p class="small muted" style="margin:12px 0 6px">Thèmes</p><div class="row" id="cats">${CATS_T.map(c=>`<button class="${selCats.has(c)?'':'line'}" style="${selCats.has(c)?'background:var(--lime)':''}" data-cat="${c}">${c} (${QS.filter(q=>q[0]===c).length})</button>`).join('')}</div>
+    <label style="display:block;margin-top:14px">Nombre de questions<select id="tn"><option>5</option><option selected>10</option><option>15</option><option>20</option><option value="999">Toutes</option></select></label>
+    <label style="display:block;margin-top:12px">Secondes par question<select id="ts"><option>15</option><option selected>20</option><option>30</option><option>45</option></select></label>
+    <label style="display:block;margin-top:12px">Questions<select id="tm"><option value="">Questions intégrées</option><option value="mix" ${mq?'':'disabled'}>Intégrées + les miennes (${mq})</option><option value="only" ${mq?'':'disabled'}>Seulement les miennes (${mq})</option></select></label>
+    <div class="row" style="margin-top:18px"><button data-act="tstart" style="background:var(--lime)">Lancer le quiz</button></div><p class="note">Ajoutez vos propres questions dans Réglages.</p></div>
     <div>${joinBox()}<div data-strip style="margin-top:14px"></div></div></div></section>`;refreshScores();drawQR();return}
   if(T.phase==='end'){const r=S.players.map((p,i)=>({...p,i,score:T.gotTotal?.[i]||0})).sort((a,b)=>b.score-a.score);
-    app.innerHTML=bar()+`<section class="band f-lime" style="min-height:80vh">${aura(['#0a0a0a','#fff'],3)}<div class="wrap" style="position:relative"><h2>Quiz complete</h2><p style="font-weight:600">Points won this round</p>
-    ${podium(r)}<div class="row" style="margin-top:24px"><button class="dark" data-act="tagain">Another round</button><button class="line" data-go="home">Back to games</button></div></div></section>`;return}
+    app.innerHTML=bar()+`<section class="band f-lime" style="min-height:80vh">${aura(['#0a0a0a','#fff'],3)}<div class="wrap" style="position:relative"><h2>Quiz terminé</h2><p style="font-weight:600">Points gagnés pendant cette manche</p>
+    ${podium(r)}<div class="row" style="margin-top:24px"><button class="dark" data-act="tagain">Une autre manche</button><button class="line" data-go="home">Retour aux jeux</button></div></div></section>`;return}
   const q=T.qs[T.i],rev=T.phase==='rev';
   app.innerHTML=bar()+`<section class="band"><div class="wrap"><div data-strip></div>
-   <div class="qhead" style="margin-top:22px"><span class="pill" style="background:var(--lime);color:#000">Question ${T.i+1} of ${T.qs.length}</span>${rev?'':`<span class="big-n" id="tn2"></span>`}</div>
+   <div class="qhead" style="margin-top:22px"><span class="pill" style="background:var(--lime);color:#000">Question ${T.i+1} sur ${T.qs.length}</span><span class="pill">${esc(q.c||'')}</span>${rev?'':`<span class="big-n" id="tn2"></span>`}</div>
    ${rev?'':'<div class="bar"><i id="tbar"></i></div>'}
    <div class="qtext pop">${esc(q.q)}</div>
    <div class="ans">${q.opts.map((o,k)=>`<div class="a c${k} ${rev?(k===q.cor?'win':'dim'):''}">${SHAPES[k]}<span>${esc(o)}</span></div>`).join('')}</div>
    <div class="who" id="who"></div>
-   <div class="row" style="justify-content:center;margin-top:20px">${rev?`<button data-act="tnext" style="background:var(--lime)">${T.i+1<T.qs.length?'Next question':'See results'}</button>`:`<button data-act="treveal">Reveal answer</button>`}<button class="line" data-act="tquit">End quiz</button></div></div></section>`;
+   <div class="row" style="justify-content:center;margin-top:20px">${rev?`<button data-act="tnext" style="background:var(--lime)">${T.i+1<T.qs.length?'Question suivante':'Voir les résultats'}</button>`:`<button data-act="treveal">Révéler la réponse</button>`}<button class="line" data-act="tquit">Terminer le quiz</button></div></div></section>`;
   refreshScores();renderWho();if(!rev)drawTimer(Math.max(0,T.end-Date.now())/(T.secs*1000),Math.ceil(Math.max(0,T.end-Date.now())/1000))}
 function renderWho(){const w=$('#who');if(!w||!T.qs)return;const rev=T.phase==='rev';
   w.innerHTML=S.players.map((p,i)=>{const a=T.ans[i];
-    const st=rev?(T.got[i]?`<span class="pts">+${T.got[i]}</span>`:(a?'Not this time':'No answer')):(a?'Locked in':phoneOn(i)?'Thinking on phone…':'Thinking…');
-    return `<div class="wb ${a?'in':''}" style="--c:${okCol(p.color)}"><div class="av">${pic(p)}</div><b>${esc(p.name)}</b><div class="st">${st}</div>${rev?(a?`<div class="picks"><button class="c${a.a}" disabled>${SHAPES[a.a]}</button></div>`:''):`<div class="picks">${[0,1,2,3].map(k=>`<button class="c${k} ${a&&!a.ph&&a.a===k?'on':''}" data-pick="${i},${k}" aria-label="${esc(p.name)} picks ${SHAPE_NAMES[k]}">${a&&!a.ph&&a.a!==k?'':SHAPES[k]}</button>`).join('')}</div>`}</div>`}).join('')}
+    const st=rev?(T.got[i]?`<span class="pts">+${T.got[i]}</span>`:(a?'Raté !':'Pas de réponse')):(a?'Réponse validée':phoneOn(i)?'Réfléchit sur son téléphone…':'Réfléchit…');
+    return `<div class="wb ${a?'in':''}" style="--c:${okCol(p.color)}"><div class="av">${pic(p)}</div><b>${esc(p.name)}</b><div class="st">${st}</div>${rev?(a?`<div class="picks"><button class="c${a.a}" disabled>${SHAPES[a.a]}</button></div>`:''):`<div class="picks">${[0,1,2,3].map(k=>`<button class="c${k} ${a&&!a.ph&&a.a===k?'on':''}" data-pick="${i},${k}" aria-label="${esc(p.name)} choisit ${SHAPE_NAMES[k]}">${a&&!a.ph&&a.a!==k?'':SHAPES[k]}</button>`).join('')}</div>`}</div>`}).join('')}
 function podium(r){return `<div class="podium" style="margin-top:20px">${[1,0,2,3].filter(k=>r[k]).map(k=>{const p=r[k];const h=[220,160,115,80][k];
-  return `<div class="pod" style="--c:${okCol(p.color)}"><div class="av">${pic(p)}</div><b>${esc(p.name)}</b><span class="disp" style="font-size:22px">${p.score.toLocaleString()}</span><div class="blk" style="height:${h}px;animation-delay:${[1.2,.6,.3,0][k]}s">${k+1}</div></div>`}).join('')}</div>`}
+  return `<div class="pod" style="--c:${okCol(p.color)}"><div class="av">${pic(p)}</div><b>${esc(p.name)}</b><span class="disp" style="font-size:22px">${p.score.toLocaleString('fr-FR')}</span><div class="blk" style="height:${h}px;animation-delay:${[1.2,.6,.3,0][k]}s">${k+1}</div></div>`}).join('')}</div>`}
 
 /* ---------- hitster ---------- */
-const CATS={A:['Solo artist or group?','Released before 2000?','Year within ±4','Decade','Year within ±2'],B:['Song title','Exact year','Artist','Decade','Year within ±3']};
-const SHORT={A:['Solo or group','Before 2000?','Year ±4','Decade','Year ±2'],B:['Song title','Exact year','Artist','Decade','Year ±3']};
+const CATS={A:['Artiste solo ou groupe ?','Sorti avant 2000 ?','Année à ±4 ans','Décennie','Année à ±2 ans'],B:['Titre de la chanson','Année exacte','Artiste','Décennie','Année à ±3 ans']};
+const SHORT={A:['Solo ou groupe','Avant 2000 ?','Année ±4','Décennie','Année ±2'],B:['Titre','Année exacte','Artiste','Décennie','Année ±3']};
 const CATCOL=['#ff2e4c','#7fd6ff','#ffc42e','#c6f432','#0a0a0a'];
 function wheelSVG(){const n=5,R=100;let s='';
   SHORT[H.side].forEach((t,i)=>{const a0=(i/n)*2*Math.PI-Math.PI/2,a1=((i+1)/n)*2*Math.PI-Math.PI/2,am=(a0+a1)/2;
@@ -468,19 +586,19 @@ function wheelSVG(){const n=5,R=100;let s='';
   return `<svg class="wheel" id="wheel" viewBox="0 0 200 200" style="transform:rotate(${H.rot}deg)">${s}<circle cx="100" cy="100" r="15" fill="#fff" stroke="#0a0a0a" stroke-width="3"/></svg>`}
 function rHit(){const live=H.end>Date.now();
   app.innerHTML=bar()+`<section class="band f-pink">${aura(['#0a0a0a','#fff'],4)}<div class="wrap" style="position:relative"><div data-strip></div>
-  <div class="two" style="margin-top:20px"><div style="text-align:center"><div class="row" style="justify-content:space-between"><h2>Hitster Bingo</h2><div class="tog"><button class="${H.side==='A'?'on':''}" data-side="A">Beginners</button><button class="${H.side==='B'?'on':''}" data-side="B">Experts</button></div></div>
+  <div class="two" style="margin-top:20px"><div style="text-align:center"><div class="row" style="justify-content:space-between"><h2>Hitster Bingo</h2><div class="tog"><button class="${H.side==='A'?'on':''}" data-side="A">Débutants</button><button class="${H.side==='B'?'on':''}" data-side="B">Experts</button></div></div>
    <div class="wheelbox"><svg class="pointer" viewBox="0 0 40 40"><path d="M20 38L6 6h28z" fill="#0a0a0a"/></svg>${wheelSVG()}</div>
-   <div class="cat" id="cat">${H.cat==null?'Spin for a category':esc(CATS[H.side][H.cat])}</div>
-   <div class="row" style="justify-content:center"><button class="dark" data-act="spin">Spin</button><button data-act="htimer">${live?'Restart':'Start'} 25s timer</button><span id="htm" class="big-n" style="font-size:44px"></span></div>
-   <p class="note">Use it instead of the disco ball, or just for the timer. Scan the card in your Hitster app as usual.</p></div>
-  <div class="panel" style="background:#0a0a0a;color:#fff"><h3>Who got it right?</h3><p class="muted small">Tick everyone who's right, then score the song. +${S.pts.hit} each.</p>
-   ${S.players.map((p,i)=>`<div class="plrow ${H.right.includes(i)?'ok':''}" style="--c:${okCol(p.color)}"><span class="av">${pic(p)}</span><span class="nm">${esc(p.name)}</span><button class="${H.right.includes(i)?'':'line'}" style="${H.right.includes(i)?'background:var(--lime)':''}" data-right="${i}">${H.right.includes(i)?'Right!':'Right?'}</button><button style="background:var(--pink)" data-bingo="${i}">Bingo!</button></div>`).join('')}
-   <div class="row" style="margin-top:6px"><button data-act="hscore" style="background:var(--lime)" ${H.right.length?'':'disabled'}>Score this song</button><button class="line" data-act="hnone">Nobody got it</button></div>
-   <p class="note" style="margin-top:12px">Bingo is a full line on your card: +${S.pts.bingo}. On the Beginners side an exact year lets you cross off an opponent's box on paper.</p></div></div></div></section>`;
+   <div class="cat" id="cat">${H.cat==null?'Tournez la roue':esc(CATS[H.side][H.cat])}</div>
+   <div class="row" style="justify-content:center"><button class="dark" data-act="spin">Tourner</button><button data-act="htimer">${live?'Relancer':'Lancer'} le chrono 25 s</button><span id="htm" class="big-n" style="font-size:44px"></span></div>
+   <p class="note">À utiliser à la place de la boule disco, ou juste pour le chrono. Scannez la carte dans l'appli Hitster comme d'habitude.</p></div>
+  <div class="panel" style="background:#0a0a0a;color:#fff"><h3>Qui a trouvé ?</h3><p class="muted small">Cochez ceux qui ont bon, puis validez la chanson. +${S.pts.hit} chacun.</p>
+   ${S.players.map((p,i)=>`<div class="plrow ${H.right.includes(i)?'ok':''}" style="--c:${okCol(p.color)}"><span class="av">${pic(p)}</span><span class="nm">${esc(p.name)}</span><button class="${H.right.includes(i)?'':'line'}" style="${H.right.includes(i)?'background:var(--lime)':''}" data-right="${i}">${H.right.includes(i)?'Trouvé !':'Trouvé ?'}</button><button style="background:var(--pink)" data-bingo="${i}">Bingo !</button></div>`).join('')}
+   <div class="row" style="margin-top:6px"><button data-act="hscore" style="background:var(--lime)" ${H.right.length?'':'disabled'}>Valider la chanson</button><button class="line" data-act="hnone">Personne n'a trouvé</button></div>
+   <p class="note" style="margin-top:12px">Bingo = une ligne complète sur votre carte : +${S.pts.bingo}. Côté Débutants, une année exacte permet de rayer une case d'un adversaire sur papier.</p></div></div></div></section>`;
   refreshScores();if(live)hitTimer()}
 function hitTimer(){clearInterval(hId);let last=-1;hId=setInterval(()=>{const el=$('#htm');if(!el||view!=='hitster'){clearInterval(hId);return}
   const left=Math.max(0,H.end-Date.now()),s=Math.ceil(left/1000);el.textContent=s+'s';el.style.color=s<=5?'#fff':'#0a0a0a';el.style.fontSize='44px';
-  if(s!==last&&s<=5&&s>0)tick();if(left<=0&&last!==0){clearInterval(hId);buzz();el.textContent='Pens down!';el.style.fontSize='26px'}last=s},100)}
+  if(s!==last&&s<=5&&s>0)tick();if(left<=0&&last!==0){clearInterval(hId);buzz();el.textContent='Stylos en l\'air !';el.style.fontSize='26px'}last=s},100)}
 function spin(){const n=5,pick=Math.random()*n|0,seg=360/n;
   H.rot=H.rot-(H.rot%360)+360*5+(360-(pick*seg+seg/2))+(Math.random()-.5)*seg*.6;H.cat=null;
   const w=$('#wheel');w.style.transform=`rotate(${H.rot}deg)`;$('#cat').textContent='…';tone([523,587,659,698,784,880,988,1047],.08,'square',.25);
@@ -488,36 +606,36 @@ function spin(){const n=5,pick=Math.random()*n|0,seg=360/n;
 
 /* ---------- quick ---------- */
 function rQuick(){
-  app.innerHTML=bar()+`<section class="band f-ice">${aura(['#0a0a0a','#fff'],5)}<div class="wrap" style="position:relative"><h2>Score any game</h2><p style="font-weight:600">Play at the table, tap points in here.</p>
-  <label style="display:block;max-width:420px;font-weight:800">Game name<input id="qn" value="${esc(Qn)}" placeholder="Charades" style="background:#ffffff80;color:#000;border-color:#0003"></label></div></section>
-  <section class="band"><div class="wrap">${S.players.map((p,i)=>`<div class="plrow" data-pl="${i}" style="--c:${okCol(p.color)}"><span class="av">${pic(p)}</span><span class="nm">${esc(p.name)} <span class="pill" style="background:${okCol(p.color)};color:#000">${p.score.toLocaleString()}</span></span>
-   ${[-100,50,100,250,500].map(v=>`<button class="${v<0?'line':''}" data-q="${i},${v}">${v>0?'+':''}${v}</button>`).join('')}<button style="background:var(--ice)" data-q="${i},1000">Won the round +1000</button></div>`).join('')}
-  <div class="row" style="margin-top:10px"><button class="line" data-act="undo" ${S.log.length?'':'disabled'}>Undo last</button></div></div></section>`}
+  app.innerHTML=bar()+`<section class="band f-ice">${aura(['#0a0a0a','#fff'],5)}<div class="wrap" style="position:relative"><h2>Compter les points</h2><p style="font-weight:600">Jouez à table, ajoutez les points ici.</p>
+  <label style="display:block;max-width:420px;font-weight:800">Nom du jeu<input id="qn" value="${esc(Qn)}" placeholder="Mimes" style="background:#ffffff80;color:#000;border-color:#0003"></label></div></section>
+  <section class="band"><div class="wrap">${S.players.map((p,i)=>`<div class="plrow" data-pl="${i}" style="--c:${okCol(p.color)}"><span class="av">${pic(p)}</span><span class="nm">${esc(p.name)} <span class="pill" style="background:${okCol(p.color)};color:#000">${p.score.toLocaleString('fr-FR')}</span></span>
+   ${[-100,50,100,250,500].map(v=>`<button class="${v<0?'line':''}" data-q="${i},${v}">${v>0?'+':''}${v}</button>`).join('')}<button style="background:var(--ice)" data-q="${i},1000">Manche gagnée +1000</button></div>`).join('')}
+  <div class="row" style="margin-top:10px"><button class="line" data-act="undo" ${S.log.length?'':'disabled'}>Annuler le dernier</button></div></div></section>`}
 
 /* ---------- settings ---------- */
 function rSettings(){
   app.innerHTML=bar()+`<section class="band"><div class="wrap two"><div class="panel"><h3>Points</h3><div class="row" style="margin-top:12px">
-  ${[['triv','Trivia right answer'],['trivBonus','Trivia max speed bonus'],['hit','Hitster right answer'],['bingo','Hitster bingo']].map(([k,l])=>`<label style="flex:1;min-width:150px" class="small">${l}<input type="number" step="50" data-pts="${k}" value="${S.pts[k]}"></label>`).join('')}</div>
-  <h3 style="margin-top:24px">New night</h3><p class="muted small">Clears scores and the recap. Players and photos stay.</p><button style="background:var(--red)" data-act="reset">Reset all scores</button>
-  <h3 style="margin-top:24px">Photos</h3><p class="muted small">Photos stay on this device only and are never uploaded.</p><button class="line" data-act="nophotos" ${S.players.some(p=>p.photo)?'':'disabled'}>Delete all photos</button></div>
-  <div class="panel"><h3>Your own questions</h3><p class="muted small">One per line: question | right answer | wrong | wrong | wrong.</p>
-  <textarea id="myqs" rows="9" placeholder="Who burnt the turkey in 2019? | Uncle Dave | Grandma | The dog | Nobody">${esc(S.myqs)}</textarea><p class="note" id="mqn">${myQs().length} questions ready.</p></div></div></section>`}
+  ${[['triv','Bonne réponse au quiz'],['trivBonus','Bonus rapidité max (quiz)'],['hit','Bonne réponse Hitster'],['bingo','Bingo Hitster']].map(([k,l])=>`<label style="flex:1;min-width:150px" class="small">${l}<input type="number" step="50" data-pts="${k}" value="${S.pts[k]}"></label>`).join('')}</div>
+  <h3 style="margin-top:24px">Nouvelle soirée</h3><p class="muted small">Remet les scores et le récap à zéro. Les joueurs et les photos restent.</p><button style="background:var(--red)" data-act="reset">Remettre les scores à zéro</button>
+  <h3 style="margin-top:24px">Photos</h3><p class="muted small">Les photos restent uniquement sur cet appareil et ne sont jamais envoyées en ligne.</p><button class="line" data-act="nophotos" ${S.players.some(p=>p.photo)?'':'disabled'}>Supprimer toutes les photos</button></div>
+  <div class="panel"><h3>Vos propres questions</h3><p class="muted small">Une par ligne : question | bonne réponse | fausse | fausse | fausse.</p>
+  <textarea id="myqs" rows="9" placeholder="Qui a brûlé la dinde en 2019 ? | Tonton Gérard | Mamie | Le chien | Personne">${esc(S.myqs)}</textarea><p class="note" id="mqn">${myQs().length} questions prêtes.</p></div></div></section>`}
 
 /* ---------- wrapped recap ---------- */
 function wrapped(){
   const r=ranked(),cnt=g=>S.players.map((p,i)=>({...p,i,v:S.log.filter(l=>l.pid===i&&l.g===g).length})).sort((a,b)=>b.v-a.v);
   const tr=cnt('triv'),hi=cnt('hit'),bi=cnt('bingo'),tot=S.log.filter(l=>l.pts>0).reduce((a,l)=>a+l.pts,0);
   const lab=t=>`<p class="disp" style="font-size:22px">${t}</p>`,txt=t=>`<p style="font-weight:700;font-size:20px;max-width:34ch">${t}</p>`;
-  const sl=[['f-red',lab('Christmas '+new Date().getFullYear())+`<div class="big">Game Night<br>Wrapped</div>`+txt(`${S.log.length} scoring moments. ${tot.toLocaleString()} points handed out. Let's see who did what.`)]];
-  if(tr[0].v)sl.push(['f-lime',lab('Trivia brain')+`<div class="ph">${pic(tr[0])}</div><div class="big">${esc(tr[0].name)}</div>`+txt(`${tr[0].v} right answers. Nobody knew more Christmas facts.`)]);
+  const sl=[['f-red',lab('Noël '+new Date().getFullYear())+`<div class="big">La soirée<br>en récap</div>`+txt(`${S.log.length} moments de gloire. ${tot.toLocaleString('fr-FR')} points distribués. Voyons qui a fait quoi.`)]];
+  if(tr[0].v)sl.push(['f-lime',lab('Le cerveau du quiz')+`<div class="ph">${pic(tr[0])}</div><div class="big">${esc(tr[0].name)}</div>`+txt(`${tr[0].v} bonnes réponses. Personne n'en savait plus.`)]);
   const fp=S.fast&&S.players[S.fast.pid];
-  if(fp)sl.push(['f-ice',lab('Fastest finger')+`<div class="ph">${pic(fp)}</div><div class="big">${(S.fast.ms/1000).toFixed(1)}s</div>`+txt(`${esc(fp.name)} answered “${esc(S.fast.q)}” before most people finished reading it.`)]);
-  if(hi[0].v)sl.push(['f-pink',lab('Hitster hero')+`<div class="ph">${pic(hi[0])}</div><div class="big">${esc(hi[0].name)}</div>`+txt(`${hi[0].v} songs called right${bi[0].v?`, and ${esc(bi[0].name)} shouted bingo ${bi[0].v} time${bi[0].v>1?'s':''}`:''}.`)]);
-  sl.push(['f-gold',lab('The receipt')+`<div class="receipt"><div style="text-align:center;font-weight:700">GAME NIGHT ’26<br>${new Date().toLocaleDateString()}</div><hr>${r.map((p,k)=>`<div class="ln"><span>${k+1}. ${esc(p.name.toUpperCase())}</span><span>${p.score.toLocaleString()}</span></div>`).join('')}<hr><div class="ln"><b>TOTAL</b><b>${tot.toLocaleString()}</b></div><div style="text-align:center;margin-top:8px">THANK YOU FOR PLAYING</div></div>`]);
-  sl.push(['f-red',lab('Your champion')+podium(r)+`<div class="big" style="font-size:clamp(30px,6vw,72px);margin-top:18px">Merry Christmas, ${esc(r[0].name)}!</div>`,true]);
+  if(fp)sl.push(['f-ice',lab('Le doigt le plus rapide')+`<div class="ph">${pic(fp)}</div><div class="big">${(S.fast.ms/1000).toFixed(1).replace('.',',')} s</div>`+txt(`${esc(fp.name)} a répondu à « ${esc(S.fast.q)} » avant que les autres aient fini de lire.`)]);
+  if(hi[0].v)sl.push(['f-pink',lab('Le héros de Hitster')+`<div class="ph">${pic(hi[0])}</div><div class="big">${esc(hi[0].name)}</div>`+txt(`${hi[0].v} chansons trouvées${bi[0].v?`, et ${esc(bi[0].name)} a crié bingo ${bi[0].v} fois`:''}.`)]);
+  sl.push(['f-gold',lab('Le ticket de caisse')+`<div class="receipt"><div style="text-align:center;font-weight:700">SOIRÉE JEUX ’26<br>${new Date().toLocaleDateString('fr-FR')}</div><hr>${r.map((p,k)=>`<div class="ln"><span>${k+1}. ${esc(p.name.toUpperCase())}</span><span>${p.score.toLocaleString('fr-FR')}</span></div>`).join('')}<hr><div class="ln"><b>TOTAL</b><b>${tot.toLocaleString('fr-FR')}</b></div><div style="text-align:center;margin-top:8px">MERCI D'AVOIR JOUÉ</div></div>`]);
+  sl.push(['f-red',lab('Votre champion')+podium(r)+`<div class="big" style="font-size:clamp(30px,6vw,72px);margin-top:18px">Joyeux Noël, ${esc(r[0].name)} !</div>`,true]);
   const o=document.createElement('div');let i=0,tm=null;
   const show=()=>{const [cls,html,fin]=sl[i];o.className='story '+cls;
-    o.innerHTML=`<div class="prog">${sl.map((_,k)=>`<i><b style="width:${k<i?100:0}%"></b></i>`).join('')}</div><button class="x dark">Close</button><div class="slide">${aura(['#0a0a0a','#fff'],i)}<div class="t pop">${html}</div></div><div class="nav"><button aria-label="Back"></button><button aria-label="Next"></button></div>`;
+    o.innerHTML=`<div class="prog">${sl.map((_,k)=>`<i><b style="width:${k<i?100:0}%"></b></i>`).join('')}</div><button class="x dark">Fermer</button><div class="slide">${aura(['#0a0a0a','#fff'],i)}<div class="t pop">${html}</div></div><div class="nav"><button aria-label="Précédent"></button><button aria-label="Suivant"></button></div>`;
     const b=o.querySelectorAll('.prog b')[i];if(b&&!reduce){b.style.transition='width 6s linear';requestAnimationFrame(()=>requestAnimationFrame(()=>b.style.width='100%'))}else if(b)b.style.width='100%';
     o.querySelector('.x').onclick=close;const nb=o.querySelectorAll('.nav button');nb[0].onclick=()=>move(-1);nb[1].onclick=()=>move(1);
     clearTimeout(tm);if(fin){setTimeout(()=>{confetti(260);sleigh()},1300);setTimeout(()=>confetti(200),2600)}else{tone([784,988],.12,'sine',.1);tm=setTimeout(()=>move(1),6000)}};
@@ -530,22 +648,22 @@ function wrapped(){
 function renderPhone(){
   const g=P.g,me=P.pid!=null&&g&&g.names[P.pid]!=null;
   const col=me?okCol(g.cols[P.pid]):'#ff2e4c',myP={photo:P.photo,color:col};
-  const head=me&&!P.editing?`<div class="head" style="--c:${col}"><span class="av">${pic(myP)}</span><b style="flex:1">${esc(g.names[P.pid])}</b><span class="pill" style="background:${col};color:#000">${(Number(g.sc?.[P.pid])||0).toLocaleString()}</span><button class="line" data-act="editme" style="min-height:38px;padding:4px 14px;font-size:14px">Edit</button></div>`:'';
+  const head=me&&!P.editing?`<div class="head" style="--c:${col}"><span class="av">${pic(myP)}</span><b style="flex:1">${esc(g.names[P.pid])}</b><span class="pill" style="background:${col};color:#000">${(Number(g.sc?.[P.pid])||0).toLocaleString('fr-FR')}</span><button class="line" data-act="editme" style="min-height:38px;padding:4px 14px;font-size:14px">Modifier</button></div>`:'';
   const wrapP=(cls,body)=>`<div class="phone ${cls}">${head}<div class="body">${aura(['#0a0a0a','#fff'],2)}<div style="position:relative">${body}</div></div></div>`;
-  if(!net||!g){app.innerHTML=wrapP('f-red',`<div class="pbig">Game Night</div><p style="font-weight:700">${esc(net?'Waiting for the host screen…':netStatus)}</p>${P.code?'':'<button class="line" data-act="host">This is the big screen</button>'}`);return}
-  if(P.pid==null||!me){app.innerHTML=wrapP('f-red',`<div class="pbig">Who are you?</div><div style="margin-top:18px">${g.names.map((n,i)=>{const tk=g.taken?.includes(i);return `<button class="plrow" data-me="${i}" style="width:100%;text-align:left;background:#0a0a0a;color:#fff;--c:${okCol(g.cols[i])}" ${tk?'disabled':''}><span class="av">${face(okCol(g.cols[i]))}</span><span class="nm">${esc(n)}</span>${tk?'<span class="small">taken</span>':''}</button>`}).join('')}</div>`);return}
-  if(P.editing){app.innerHTML=wrapP('f-gold',`<div class="pbig" style="font-size:34px">Your card</div>
-      <div class="pc" style="--c:${col};max-width:280px;margin:16px 0"><div class="ph">${pic(myP)}<label class="cam">${P.photo?'Retake':'Take a selfie'}<input type="file" accept="image/*" capture="user" id="myphoto"></label></div>
-      <div class="bd"><input type="text" id="myname" maxlength="24" value="${esc(P.name||g.names[P.pid])}" aria-label="Your name"></div></div>
-      <div class="row"><button class="dark" data-act="saveme">Let's play</button><button class="line" data-act="switchme">I'm someone else</button></div>`);return}
+  if(!net||!g){app.innerHTML=wrapP('f-red',`<div class="pbig">Soirée jeux</div><p style="font-weight:700">${esc(net?'En attente du grand écran…':netStatus)}</p>${P.code?'':'<button class="line" data-act="host">Ceci est le grand écran</button>'}`);return}
+  if(P.pid==null||!me){app.innerHTML=wrapP('f-red',`<div class="pbig">Qui êtes-vous ?</div><div style="margin-top:18px">${g.names.map((n,i)=>{const tk=g.taken?.includes(i);return `<button class="plrow" data-me="${i}" style="width:100%;text-align:left;background:#0a0a0a;color:#fff;--c:${okCol(g.cols[i])}" ${tk?'disabled':''}><span class="av">${face(okCol(g.cols[i]))}</span><span class="nm">${esc(n)}</span>${tk?'<span class="small">déjà pris</span>':''}</button>`}).join('')}</div>`);return}
+  if(P.editing){app.innerHTML=wrapP('f-gold',`<div class="pbig" style="font-size:34px">Votre carte</div>
+      <div class="pc" style="--c:${col};max-width:280px;margin:16px 0"><div class="ph">${pic(myP)}<label class="cam">${P.photo?'Reprendre':'Prendre un selfie'}<input type="file" accept="image/*" capture="user" id="myphoto"></label></div>
+      <div class="bd"><input type="text" id="myname" maxlength="24" value="${esc(P.name||g.names[P.pid])}" aria-label="Votre nom"></div></div>
+      <div class="row"><button class="dark" data-act="saveme">C'est parti</button><button class="line" data-act="switchme">Je suis quelqu'un d'autre</button></div>`);return}
   if(g.ph==='q'&&g.qid){
     if(g.qid!==P.lastQid){P.lastQid=g.qid;P.a=null}
-    if(P.a!=null){app.innerHTML=wrapP('c'+P.a,`<div class="pbig">Locked in!</div><p style="font-weight:700;font-size:20px">${SHAPE_NAMES[P.a]}: ${esc(g.opts?.[P.a]??'')}</p><p style="font-weight:600">Eyes on the big screen.</p>`);return}
+    if(P.a!=null){app.innerHTML=wrapP('c'+P.a,`<div class="pbig">Réponse validée !</div><p style="font-weight:700;font-size:20px">${esc(g.opts?.[P.a]??'')}</p><p style="font-weight:600">Regardez le grand écran.</p>`);return}
     app.innerHTML=`<div class="phone">${head}<div class="body" style="justify-content:flex-start"><p style="font-weight:700;margin-top:0">Q${Number(g.n)||''}. ${esc(g.q||'')}</p><div class="ans">${[0,1,2,3].map(k=>`<button class="a c${k}" data-ans="${k}">${SHAPES[k]}<span>${esc(g.opts?.[k]??'')}</span></button>`).join('')}</div></div></div>`;return}
   if(g.ph==='rev'&&g.qid===P.lastQid){const pts=Number(g.res?.[P.pid])||0;
     if(pts&&P.cf!==g.qid){P.cf=g.qid;confetti(70);ding()}
-    app.innerHTML=wrapP(pts?'f-lime':'f-red',`<div class="pbig pop">${pts?'Correct!<br>+'+pts:P.a==null?'Too slow!':'Not this time'}</div><p style="font-weight:700;font-size:18px">The answer was the ${SHAPE_NAMES[g.cor]??''}.</p>`);return}
-  app.innerHTML=wrapP('f-ice',`<div class="pbig">Eyes on the big screen</div><p style="font-weight:700">${g.ph==='hit'?'Hitster Bingo is on. Grab your card and pen.':'Trivia answers will pop up here.'}</p>`)}
+    app.innerHTML=wrapP(pts?'f-lime':'f-red',`<div class="pbig pop">${pts?'Bravo !<br>+'+pts:P.a==null?'Trop lent !':'Raté !'}</div><p style="font-weight:700;font-size:18px">La bonne réponse était ${SHAPE_NAMES[g.cor]??''}.</p>`);return}
+  app.innerHTML=wrapP('f-ice',`<div class="pbig">Regardez le grand écran</div><p style="font-weight:700">${g.ph==='hit'?'C\'est l\'heure de Hitster Bingo. Sortez votre carte et un stylo.':'Les réponses du quiz apparaîtront ici.'}</p>`)}
 
 /* ================= events ================= */
 document.addEventListener('click',async e=>{
@@ -554,14 +672,15 @@ document.addEventListener('click',async e=>{
   if(d.me!=null){P.pid=+d.me;P.editing=true;saveP();sendMe();tone([784],.1);renderPhone();return}
   if(d.ans!=null){P.a=+d.ans;sendAns();tone([988],.1);try{navigator.vibrate&&navigator.vibrate(30)}catch(_){}renderPhone();return}
   if(d.pick){const [i,k]=d.pick.split(',').map(Number);hostPick(i,k);return}
+  if(d.cat){selCats.has(d.cat)?selCats.delete(d.cat):selCats.add(d.cat);if(!selCats.size)selCats.add(d.cat);rTrivia();return}
   if(d.side){H.side=d.side;H.cat=null;rHit();return}
   if(d.right!=null){const i=+d.right;H.right=H.right.includes(i)?H.right.filter(x=>x!==i):[...H.right,i];rHit();return}
-  if(d.bingo!=null){const i=+d.bingo;if(await ask(`Did ${S.players[i].name} complete a full line?`)){award(i,S.pts.bingo,'Hitster bingo','bingo');confetti(220);sleigh();rHit()}return}
-  if(d.q){const [i,v]=d.q.split(',').map(Number);Qn=($('#qn')?.value||'').trim();award(i,v,Qn||'Other game','other',b);if(v>=1000){confetti();jingle()}else if(v>0)ding();rQuick();return}
+  if(d.bingo!=null){const i=+d.bingo;if(await ask(`${S.players[i].name} a-t-il complété une ligne ?`)){award(i,S.pts.bingo,'Bingo Hitster','bingo');confetti(220);sleigh();rHit()}return}
+  if(d.q){const [i,v]=d.q.split(',').map(Number);Qn=($('#qn')?.value||'').trim();award(i,v,Qn||'Autre jeu','other',b);if(v>=1000){confetti();jingle()}else if(v>0)ding();rQuick();return}
   if(d.col){const [i,c]=d.col.split(',');S.players[+i].color=okCol(c);save();rPlayers();broadcast();return}
   if(d.nophoto!=null){delete S.players[+d.nophoto].photo;save();rPlayers();return}
   switch(d.act){
-   case 'sound':S.sound=!S.sound;save();b.textContent=S.sound?'Sound on':'Sound off';if(S.sound)ding();break;
+   case 'sound':S.sound=!S.sound;save();b.textContent=S.sound?'Son activé':'Son coupé';if(S.sound)ding();break;
    case 'sleigh':sleigh();break;
    case 'wrapped':wrapped();break;
    case 'undo':undo();break;
@@ -573,19 +692,19 @@ document.addEventListener('click',async e=>{
    case 'tstart':startTrivia(+$('#tn').value,+$('#ts').value,$('#tm').value);break;
    case 'treveal':reveal();break;
    case 'tnext':nextQ();break;
-   case 'tquit':if(await ask('End this quiz? Points already scored stay.')){clearInterval(timerId);T.phase='end';render()}break;
+   case 'tquit':if(await ask('Terminer ce quiz ? Les points déjà marqués restent.')){clearInterval(timerId);T.phase='end';render()}break;
    case 'tagain':T={phase:'setup'};render();break;
    case 'spin':spin();break;
-   case 'htimer':H.end=Date.now()+25000;ding();hitTimer();b.textContent='Restart 25s timer';break;
-   case 'hscore':H.right.forEach(i=>award(i,S.pts.hit,'Hitster song','hit'));ding();if(H.right.length===S.players.length)confetti(90);H.right=[];H.end=0;rHit();break;
+   case 'htimer':H.end=Date.now()+25000;ding();hitTimer();b.textContent='Relancer le chrono 25 s';break;
+   case 'hscore':H.right.forEach(i=>award(i,S.pts.hit,'Chanson Hitster','hit'));ding();if(H.right.length===S.players.length)confetti(90);H.right=[];H.end=0;rHit();break;
    case 'hnone':buzz();H.right=[];H.end=0;rHit();break;
-   case 'nophotos':if(await ask('Delete every player photo from this device?')){S.players.forEach(p=>delete p.photo);save();render()}break;
-   case 'reset':if(await ask('Reset every score to zero and clear the recap?')){S.players.forEach(p=>p.score=0);S.log=[];S.fast=null;save();render()}break;
+   case 'nophotos':if(await ask('Supprimer toutes les photos des joueurs de cet appareil ?')){S.players.forEach(p=>delete p.photo);save();render()}break;
+   case 'reset':if(await ask('Remettre tous les scores à zéro et effacer le récap ?')){S.players.forEach(p=>p.score=0);S.log=[];S.fast=null;save();render()}break;
   }});
 document.addEventListener('input',e=>{const t=e.target;
-  if(t.dataset.name!=null){S.players[+t.dataset.name].name=t.value.trim()||('Player '+(+t.dataset.name+1));save();broadcast()}
+  if(t.dataset.name!=null){S.players[+t.dataset.name].name=t.value.trim()||('Joueur '+(+t.dataset.name+1));save();broadcast()}
   if(t.dataset.pts){S.pts[t.dataset.pts]=Math.round(+t.value||0);save()}
-  if(t.id==='myqs'){S.myqs=t.value;save();const m=$('#mqn');if(m)m.textContent=myQs().length+' questions ready.'}
+  if(t.id==='myqs'){S.myqs=t.value;save();const m=$('#mqn');if(m)m.textContent=myQs().length+' questions prêtes.'}
   if(t.id==='qn')Qn=t.value});
 document.addEventListener('change',async e=>{const t=e.target;if(t.type!=='file'||!t.files?.[0])return;
   try{const ph=await readPhoto(t.files[0]);
