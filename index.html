@@ -627,7 +627,7 @@ const BSETS=[
  {n:'Étoile, poêle…',w:[['étoile','⭐'],['toile','🕸️'],['poêle','🍳'],['voile','⛵']]},
  {n:'Lit, riz…',w:[['lit','🛏️'],['riz','🍚'],['souris','🐭'],['kiwi','🥝']]}
 ];
-const BLEVELS=[104,116,128,142,156];
+const BLEVELS=[119,131,143,157,171];
 let B={set:0,pid:0,labels:false,run:null,done:false,shown:null};
 const bclock=()=>AC?AC.currentTime:performance.now()/1000;
 function bGrid(){const g=[];for(let i=0;i<8;i++){let k;do{k=Math.random()*4|0}while(i>1&&g[i-1]===k&&g[i-2]===k);g.push(k)}
