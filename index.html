@@ -94,6 +94,24 @@ select option{color:#000}
 @keyframes up{to{transform:translateY(-100px) scale(1.2);opacity:0}}
 @keyframes pop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.08)}100%{transform:scale(1)}}
 .pop{animation:pop .5s ease-out}
+.fboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,auto);grid-auto-flow:column;gap:12px;margin-top:6px}
+@media(max-width:700px){.fboard{grid-template-columns:1fr;grid-auto-flow:row}}
+.ft{min-height:78px;border-radius:20px;background:var(--card);border:3px solid #ffc42e55;display:flex;align-items:center;gap:14px;padding:8px 16px;font-weight:800;font-size:clamp(17px,2.2vw,26px)}
+.ft .n{flex:none;width:48px;height:48px;border-radius:50%;background:var(--gold);color:#000;display:grid;place-items:center;font-family:Unbounded;font-weight:900;font-size:22px}
+.ft .lb{flex:1;line-height:1.1}.ft .pv{font-family:Unbounded;font-weight:900;font-size:clamp(22px,2.6vw,32px)}
+.ft .fw{display:flex}.ft .fw .av{width:40px;height:40px;border-radius:50%;overflow:hidden;background:var(--c);border:3px solid #000;margin-left:-8px}.ft .fw .av img,.ft .fw .av svg{width:100%;height:100%;object-fit:cover}
+.ft.open{background:var(--gold);color:#000;border-color:var(--gold);animation:flip .55s ease-out}.ft.open .n{background:#000;color:var(--gold)}
+.ft.open.none{background:#3a3a3a;color:#fff;border-color:#3a3a3a}.ft.open.none .n{background:#fff;color:#000}
+@keyframes flip{0%{transform:perspective(600px) rotateX(90deg)}100%{transform:perspective(600px) rotateX(0)}}
+.fl{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.fl span{background:#ffffff1a;border-radius:99px;padding:3px 10px;font-weight:800;font-size:14px}
+.fl .ok{background:var(--gold);color:#000}.fl .no{background:var(--red);color:#000}.fl .dup{opacity:.6}
+.phone .fl{justify-content:flex-start}.phone .fl span{font-size:17px;padding:6px 14px;background:#ffffff2e;color:inherit}
+.vote{display:flex;gap:20px;align-items:center;background:var(--card);border:4px solid var(--c);border-radius:28px;padding:20px;margin:0 0 20px}
+.vote .av{flex:none;width:110px;height:110px;border-radius:50%;overflow:hidden;background:var(--c)}.vote .av img,.vote .av svg{width:100%;height:100%;object-fit:cover}
+.vote .vt{font-family:Unbounded;font-weight:900;font-size:clamp(28px,4vw,48px);line-height:1.05;margin:4px 0 8px}
+.fin-ph{width:180px;height:180px;border-radius:50%;overflow:hidden;background:var(--c);margin:18px auto;border:6px solid #000}.fin-ph img,.fin-ph svg{width:100%;height:100%;object-fit:cover}
+.bigx{position:fixed;inset:0;display:grid;place-items:center;font-family:Unbounded;font-weight:900;font-size:60vh;color:var(--red);pointer-events:none;z-index:60;text-shadow:0 0 0 #000,10px 10px 0 #000;animation:xx 1.3s ease-out forwards}
+@keyframes xx{0%{transform:scale(2.2);opacity:0}18%{transform:scale(1);opacity:1}75%{opacity:1}100%{opacity:0;transform:scale(.9)}}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
 @media(max-width:880px){.two{grid-template-columns:1fr}}
 .wheelbox{position:relative;width:min(440px,84vw);aspect-ratio:1;margin:10px auto 0}
@@ -172,7 +190,7 @@ dialog::backdrop{background:#000c}
 /* ================= state ================= */
 const PAL=[['Rouge','#ff2e4c'],['Citron vert','#c6f432'],['Bleu glacier','#7fd6ff'],['Rose','#ff7eb6'],['Or','#ffc42e'],['Violet','#b59cff']];
 const DEF={players:[{name:'Joueur 1',color:'#ff2e4c',score:0},{name:'Joueur 2',color:'#c6f432',score:0},{name:'Joueur 3',color:'#7fd6ff',score:0},{name:'Joueur 4',color:'#ff7eb6',score:0}],
-  log:[],sound:true,myqs:'',pts:{triv:500,trivBonus:500,hit:200,bingo:1000,beat:150,beatPerfect:500},fast:null,code:null};
+  log:[],sound:true,myqs:'',pts:{triv:500,trivBonus:500,hit:200,bingo:1000,beat:150,beatPerfect:500,feud:10,feudTop:200},fast:null,code:null};
 let S,view='home',T={phase:null},H={side:'A',cat:null,rot:0,end:0,right:[]},Qn='';
 let room=null,peers=[],isPhone=location.hash==='#play',net=null,netStatus='Connexion…',started=false,bcT=null;
 let P={pid:null,g:null,lastQid:null,a:null,cf:null,photo:null,name:'',code:null,editing:false};
@@ -536,6 +554,7 @@ function hostState(){
     if(T.phase==='q'){g.opts=q.opts.map(o=>o.slice(0,80));g.q=q.q.slice(0,200)}
     if(T.phase==='rev'){g.cor=q.cor;g.res=S.players.map((_,i)=>T.got[i]??0);g.ms=S.players.map((_,i)=>T.ans[i]?.ms??null);g.fast=T.fastest}}
   if(view==='hitster')g.ph='hit';
+  if(view==='feud'&&F.phase&&F.phase!=='setup')Object.assign(g,fState());
   return g}
 function broadcast(){if(isPhone||!net)return;clearTimeout(bcT);bcT=setTimeout(()=>{try{net.send(hostState())}catch(_){}},30)}
 function onPlayerMsg(m,id){
@@ -545,7 +564,8 @@ function onPlayerMsg(m,id){
     if(okPhoto(m.photo)&&m.photo!==p.photo){p.photo=m.photo;ch=true}
     for(const k in phones)if(phones[k]===id&&+k!==pid){delete phones[k];ch=true}
     if(phones[pid]!==id){phones[pid]=id||true;ch=true}
-    if(ch){save();if(view==='players')rPlayers();else refreshScores();if(view==='trivia')renderWho();broadcast()}}
+    if(ch){save();if(view==='players')rPlayers();else refreshScores();if(view==='trivia')renderWho();if(view==='feud')fWho();broadcast()}}
+  if((m.t==='fa'||m.t==='fv')&&view==='feud'){fOnMsg(m,pid);return}
   if(m.t==='ans'&&view==='trivia'&&T.phase==='q'&&m.qid===T.qid&&Number.isInteger(m.a)&&m.a>=0&&m.a<4&&!T.ans[pid]){
     T.ans[pid]={a:m.a,ms:Date.now()-T.start,ph:1};tone([1200],.08,'sine');renderWho();
     if(Object.keys(T.ans).length>=S.players.length)setTimeout(reveal,600)}}
@@ -591,7 +611,7 @@ function sendMe(){if(net&&P.pid!=null)net.send({t:'me',pid:P.pid,name:P.name||un
 function sendAns(){if(net&&P.pid!=null)net.send({t:'ans',pid:P.pid,qid:P.lastQid,a:P.a})}
 function drawQR(){document.querySelectorAll('.qrc').forEach(el=>{if(typeof qrcode!=='function')return;const q=qrcode(0,'M');q.addData(joinURL());q.make();el.innerHTML=q.createSvgTag({cellSize:5,margin:1,scalable:true})})}
 
-function roomPhoneNet(){net={kind:'room',send:m=>{if(m.t==='me')room.presence({r:'p',pid:m.pid,name:m.name||null});if(m.t==='ans')room.presence({r:'p',pid:m.pid,qid:m.qid,a:m.a})}}}
+function roomPhoneNet(){net={kind:'room',send:m=>{if(m.t==='me')room.presence({r:'p',pid:m.pid,name:m.name||null});if(m.t==='ans')room.presence({r:'p',pid:m.pid,qid:m.qid,a:m.a});if(m.t==='fa')room.presence({r:'p',pid:m.pid,fq:m.qid,fl:m.list,fd:!!m.done});if(m.t==='fv')room.presence({r:'p',pid:m.pid,vid:m.vid,vy:m.y})}}}
 async function startRoom(){
   try{room=await claude.use('room')}catch(e){room=null}
   if(!room){netStatus='Ici, les téléphones doivent être connectés à Claude.';render();return}
@@ -601,23 +621,23 @@ async function startRoom(){
     if(isPhone){const h=peers.find(p=>!p.sameTab&&p.presence?.r==='h');P.g=h?h.presence.g:null;renderPhone();return}
     for(const k in phones)delete phones[k];
     for(const p of peers){const pr=p.presence||{};if(p.sameTab||pr.r!=='p')continue;
-      onPlayerMsg({t:'me',pid:pr.pid,name:pr.name},p.peer);if(pr.qid)onPlayerMsg({t:'ans',pid:pr.pid,qid:pr.qid,a:pr.a})}
-    refreshScores();if(view==='trivia')renderWho();if(ch.joined.length)broadcast()
+      onPlayerMsg({t:'me',pid:pr.pid,name:pr.name},p.peer);if(pr.qid)onPlayerMsg({t:'ans',pid:pr.pid,qid:pr.qid,a:pr.a});if(pr.fq)onPlayerMsg({t:'fa',pid:pr.pid,qid:pr.fq,list:pr.fl,done:pr.fd});if(pr.vid)onPlayerMsg({t:'fv',pid:pr.pid,vid:pr.vid,y:pr.vy})}
+    refreshScores();if(view==='trivia')renderWho();if(view==='feud')fWho();if(ch.joined.length)broadcast()
   },()=>{room=null;net=null});
   render();broadcast()}
 
 /* ================= views ================= */
 const app=$('#app');
 function bar(){return `<div class="top"><div class="wrap"><button class="logo" data-go="home">XMAS GAME NIGHT ’26</button><span class="sp"></span><button class="line" data-go="players">Joueurs</button><button class="line" data-act="sound">${S.sound?'Son activé':'Son coupé'}</button><button class="line" data-go="settings">Réglages</button></div></div>`}
-function go(v){if(B.run&&v!=='beat')stopBeat(true);view=v;if(v==='trivia'&&!T.phase)T.phase='setup';render();scrollTo(0,0)}
+function go(v){if(B.run&&v!=='beat')stopBeat(true);view=v;if(v==='trivia'&&!T.phase)T.phase='setup';if(v==='feud'&&!F.phase)F.phase='setup';render();scrollTo(0,0)}
 function render(){if(isPhone){renderPhone();return}
-  ({home:rHome,trivia:rTrivia,hitster:rHit,quick:rQuick,beat:rBeat,players:rPlayers,settings:rSettings}[view]||rHome)();broadcast()}
+  ({home:rHome,trivia:rTrivia,hitster:rHit,quick:rQuick,beat:rBeat,feud:rFeud,players:rPlayers,settings:rSettings}[view]||rHome)();broadcast()}
 function joinBox(){
   if(net?.kind==='p2p')return `<div class="qr"><div class="code qrc">Chargement du code…</div><b>Scannez pour jouer</b><small>Aucun compte nécessaire. Ou ouvrez ${esc(joinURL())}</small></div>`;
   return `<div class="qr"><b style="margin-top:0">Téléphones</b><p class="small">${esc(netStatus==='ready'?'Les téléphones connectés à Claude peuvent ouvrir cette page et toucher « Jouer sur ce téléphone ».':netStatus)}</p>${room?'<button class="line" data-act="phone" style="color:#fff">Jouer sur ce téléphone</button>':''}</div>`}
 
 function rHome(){const total=S.players.reduce((a,p)=>a+p.score,0);
-  app.innerHTML=bar()+`<section class="band f-red">${aura(['#0a0a0a','#fff','#c6f432'])}<div class="wrap hero"><div><h1>Xmas<br>Game Night</h1><p>Quatre joueurs. Une pile de jeux. Un seul tableau des scores pour savoir qui règne sur Noël ${new Date().getFullYear()}.</p>
+  app.innerHTML=bar()+`<section class="band f-red">${aura(['#0a0a0a','#fff','#c6f432'])}<div class="wrap hero"><div><h1>Xmas<br>Game Night</h1><p>${S.players.length} joueurs. Une pile de jeux. Un seul tableau des scores pour savoir qui règne sur Noël ${new Date().getFullYear()}.</p>
   <div class="row"><button class="dark" data-act="wrapped">Lancer le récap de la soirée</button><button class="line" data-act="sleigh">Envoyer le traîneau</button></div></div>${joinBox()}</div></section>
   <section class="band"><div class="wrap"><div class="row" style="justify-content:space-between;margin-bottom:16px"><h2>Le classement</h2><span class="pill" style="background:#fff;color:#000">${total.toLocaleString('fr-FR')} points pour l'instant</span></div><div data-cards></div></div></section>
   <section class="band" style="padding-top:0"><div class="wrap"><h2 style="margin-bottom:16px">Choisissez un jeu</h2><div class="games">
@@ -625,13 +645,15 @@ function rHome(){const total=S.players.reduce((a,p)=>a+p.score,0);
    <button class="game f-pink" data-go="hitster"><h3>Hitster Bingo</h3><p>Jouez avec votre jeu, comptez les cases et les bingos ici.</p><span class="go">Jouer →</span></button>
    <button class="game f-ice" data-go="quick"><h3>Autre jeu</h3><p>Mimes, Pictionary, cartes. Jouez à table, comptez les points ici.</p><span class="go">Compter →</span></button>
    <button class="game f-violet" data-go="beat"><h3>Dis-le en rythme</h3><p>Une grille d'images, un beat qui accélère et des mots qui se ressemblent. Ne vous emmêlez pas !</p><span class="go">Jouer →</span></button>
+   <button class="game f-gold" data-go="feud"><h3>Le grand sondage</h3><p>Six réponses cachées. Devinez ce que tout le monde a répondu, chacun sur son téléphone.</p><span class="go">Jouer →</span></button>
    <div class="game soon"><h3>Bientôt</h3><p>De la place pour les prochains jeux.</p></div></div></div></section>
   <section class="band" style="padding-top:0"><div class="wrap"><div class="panel"><div class="row" style="justify-content:space-between"><h3>Fil des points</h3><button class="line" data-act="undo" ${S.log.length?'':'disabled'}>Annuler le dernier</button></div>
   <div class="log">${S.log.slice(0,40).map(l=>`<div><b>${esc(S.players[l.pid]?.name)}</b><span class="muted">${esc(l.why)}</span><b>${l.pts>0?'+':''}${l.pts}</b></div>`).join('')||'<div class="muted">Pas encore de points. Que les jeux commencent !</div>'}</div></div></div></section>`;
   refreshScores();drawQR()}
 
 function rPlayers(){
-  app.innerHTML=bar()+`<section class="band f-gold">${aura(['#0a0a0a','#fff'],2)}<div class="wrap" style="position:relative"><h2>Qui joue ?</h2><p style="font-weight:600;max-width:50ch">Prenez une photo et choisissez un nom pour chaque joueur. Ceux qui rejoignent depuis leur téléphone peuvent le faire eux-mêmes.</p></div></section>
+  app.innerHTML=bar()+`<section class="band f-gold">${aura(['#0a0a0a','#fff'],2)}<div class="wrap" style="position:relative"><h2>Qui joue ?</h2><p style="font-weight:600;max-width:50ch">Prenez une photo et choisissez un nom pour chaque joueur. Ceux qui rejoignent depuis leur téléphone peuvent le faire eux-mêmes.</p>
+  <div class="row" style="align-items:center;margin-top:10px"><b>Nombre de joueurs</b>${[2,3,4,5,6].map(n=>`<button class="${S.players.length===n?'dark':'line'}" data-np="${n}" style="min-width:56px">${n}</button>`).join('')}</div></div></section>
   <section class="band"><div class="wrap"><div class="prof">${S.players.map((p,i)=>`<div class="pc" style="--c:${okCol(p.color)}"><div class="ph">${pic(p)}<label class="cam">${p.photo?'Reprendre':'Prendre une photo'}<input type="file" accept="image/*" capture="user" data-photo="${i}"></label></div>
    <div class="bd"><input type="text" data-name="${i}" value="${esc(p.name)}" maxlength="24" aria-label="Nom du joueur ${i+1}"><div class="dots">${PAL.map(([n,c])=>`<button data-col="${i},${c}" aria-label="${n}" class="${p.color===c?'on':''}" style="background:${c}"></button>`).join('')}</div>
    ${p.photo?`<button class="line" data-nophoto="${i}" style="margin-top:8px;min-height:38px;padding:4px 14px;font-size:14px">Supprimer la photo</button>`:''}</div></div>`).join('')}</div>
@@ -688,6 +710,211 @@ function renderWho(){const w=$('#who');if(!w||!T.qs)return;const rev=T.phase==='
     return `<div class="wb ${a?'in':''}" style="--c:${okCol(p.color)}"><div class="av">${pic(p)}</div><b>${esc(p.name)}</b><div class="st">${st}</div>${rev?(a?`<div class="picks"><button class="c${a.a}" disabled>${SHAPES[a.a]}</button></div>`:''):`<div class="picks">${[0,1,2,3].map(k=>`<button class="c${k} ${a&&!a.ph&&a.a===k?'on':''}" data-pick="${i},${k}" aria-label="${esc(p.name)} choisit ${SHAPE_NAMES[k]}">${a&&!a.ph&&a.a!==k?'':SHAPES[k]}</button>`).join('')}</div>`}</div>`}).join('')}
 function podium(r){return `<div class="podium" style="margin-top:20px">${[1,0,2,3].filter(k=>r[k]).map(k=>{const p=r[k];const h=[220,160,115,80][k];
   return `<div class="pod" style="--c:${okCol(p.color)}"><div class="av">${pic(p)}</div><b>${esc(p.name)}</b><span class="disp" style="font-size:22px">${p.score.toLocaleString('fr-FR')}</span><div class="blk" style="height:${h}px;animation-delay:${[1.2,.6,.3,0][k]}s">${k+1}</div></div>`}).join('')}</div>`}
+
+/* ---------- le grand sondage: data ----------
+   Each question: [text, [[answer, points out of 100, 'alias|alias'], ... 6 answers, most popular first]].
+   The numbers are our own estimates for the game, not a real poll. */
+const FQ=[
+["Un truc qu'on oublie en partant en vacances",[["Le chargeur",30,"chargeur|cable|chargeur de telephone|chargeur du portable"],["La brosse à dents",22,"brosse a dents|brosse|dentifrice"],["Le maillot de bain",14,"maillot|maillot de bain"],["Le passeport ou les papiers",12,"passeport|papiers|carte d identite|identite|carte d embarquement|billets"],["Les lunettes de soleil",12,"lunettes|lunettes de soleil"],["Les médicaments",10,"medicaments|medocs|pharmacie|trousse a pharmacie|ordonnance"]]],
+["Un cadeau de Noël qu'on reçoit sans vraiment le vouloir",[["Des chaussettes",32,"chaussettes"],["Du parfum",18,"parfum|eau de toilette"],["Un pull moche",15,"pull|pull de noel|pull moche"],["Un livre",12,"livre|bouquin|roman"],["Une bougie",12,"bougie|bougie parfumee"],["Un coffret de bain",11,"gel douche|coffret|savon|coffret de bain|produits de bain|coffret cadeau"]]],
+["Un plat du repas de Noël",[["Le foie gras",30,"foie gras|foie"],["La dinde",24,"dinde|chapon|volaille|dinde aux marrons|poulet"],["La bûche",16,"buche|buche de noel"],["Les huîtres",13,"huitres|fruits de mer|plateau de fruits de mer"],["Le saumon fumé",10,"saumon|saumon fume"],["Les chocolats",7,"chocolats|truffes|papillotes"]]],
+["Une chose qu'on accroche au sapin",[["Des boules",35,"boules|boules de noel"],["Une guirlande",25,"guirlande|guirlandes lumineuses|lumieres|guirlande electrique"],["Une étoile",18,"etoile|cimier"],["Un ange",8,"ange|angelot"],["Des cheveux d'ange",7,"cheveux d ange|cheveu d ange"],["Des sucres d'orge",7,"sucre d orge|sucres d orge|bonbons|sucettes|candy cane"]]],
+["Un métier dont on rêvait enfant",[["Pompier",25,"pompier|pompiere"],["Vétérinaire",20,"veterinaire|veto"],["Astronaute",14,"astronaute|cosmonaute|spationaute"],["Footballeur",14,"footballeur|foot|joueur de foot|footballeur pro"],["Maîtresse d'école",14,"maitresse|maitre|instituteur|institutrice|prof|professeur|enseignant"],["Policier",13,"policier|police|gendarme|flic|policiere"]]],
+["Ce qu'on fait à minuit le 31 décembre",[["S'embrasser",30,"embrasser|s embrasser|bisou|bisous|bise|faire la bise|baiser"],["Trinquer au champagne",26,"champagne|trinquer|boire|sabrer le champagne"],["Faire le compte à rebours",14,"compte a rebours|decompte|compter"],["Se souhaiter la bonne année",12,"bonne annee|souhaiter|voeux|souhaiter la bonne annee"],["Envoyer des SMS",10,"sms|texto|message|messages|telephoner|appeler"],["Regarder les feux d'artifice",8,"feu d artifice|feux d artifice|petards|petard"]]],
+["Une excuse pour arriver en retard",[["Les bouchons",30,"bouchons|embouteillage|circulation|trafic"],["Le réveil n'a pas sonné",22,"reveil|panne de reveil|pas entendu le reveil|reveil pas sonne"],["La voiture en panne",14,"panne|voiture|crevaison|pneu creve"],["La grève ou le train en retard",13,"greve|train|metro|transports|rer|bus|sncf"],["Pas trouvé de place",11,"place|parking|se garer|garer"],["Les enfants",10,"enfants|gosses|gamins|les petits|le petit"]]],
+["Le dessert préféré des Français",[["La mousse au chocolat",24,"mousse|mousse au chocolat"],["Le tiramisu",20,"tiramisu"],["La crème brûlée",16,"creme brulee"],["La tarte aux pommes",15,"tarte|tarte aux pommes|tarte tatin"],["Les crêpes",13,"crepes"],["L'île flottante",12,"ile flottante|oeufs a la neige"]]],
+["Un animal de la ferme",[["La vache",30,"vache|taureau|veau|boeuf"],["La poule",22,"poule|coq|poulet|poussin"],["Le cochon",18,"cochon|porc|truie"],["Le mouton",12,"mouton|brebis|agneau"],["Le cheval",10,"cheval|poney|ane"],["La chèvre",8,"chevre|bouc"]]],
+["Ce qu'on fait le dimanche matin",[["La grasse matinée",30,"grasse matinee|grasse mat|dormir|faire la grasse mat|rester au lit"],["Aller au marché",20,"marche|courses|aller au marche"],["Acheter des croissants",18,"croissants|viennoiseries|boulangerie|pain|pain au chocolat"],["Faire du sport",14,"sport|courir|jogging|footing|running|velo"],["Un bon petit-déjeuner",10,"petit dejeuner|petit dej|brunch|cafe"],["Aller à la messe",8,"messe|eglise"]]],
+["Un objet qu'on trouve dans un sac à main",[["Le portefeuille",30,"portefeuille|porte monnaie|argent|carte bleue|cb"],["Les clés",22,"cles|clefs|trousseau"],["Le téléphone",18,"telephone|portable|smartphone"],["Le rouge à lèvres",12,"rouge a levres|maquillage|gloss|baume"],["Des mouchoirs",10,"mouchoirs|kleenex"],["Des chewing-gums",8,"chewing gum|chewing gums|bonbons|gum"]]],
+["Un film qu'on regarde à Noël",[["Maman, j'ai raté l'avion",30,"maman j ai rate l avion|maman j ai rate avion|maman|home alone"],["Le Père Noël est une ordure",22,"pere noel est une ordure|ordure"],["Love Actually",12,"love actually"],["La Reine des neiges",12,"reine des neiges|frozen"],["Le Grinch",12,"grinch"],["L'Étrange Noël de M. Jack",12,"l etrange noel de monsieur jack|etrange noel|mr jack|monsieur jack"]]],
+["Ce qui énerve au volant",[["Les bouchons",26,"bouchons|embouteillage|circulation|trafic"],["Ceux qui oublient le clignotant",20,"clignotant|pas de clignotant"],["Les radars",16,"radar|radars|flash|pv|amende|flashe"],["Les chauffards",14,"chauffard|chauffards|ceux qui collent|queue de poisson|mauvais conducteurs|fous du volant"],["Les feux rouges",12,"feu rouge|feux rouges|feux"],["Les vélos et trottinettes",12,"velo|cycliste|trottinette|trottinettes"]]],
+["Ce qu'on fait sous la douche",[["Chanter",35,"chanter|chanson|chante"],["Se laver les cheveux",22,"cheveux|shampoing|shampooing"],["Se savonner",12,"savon|savonner|gel douche|se laver|laver"],["Réfléchir",12,"reflechir|penser|rever|reflexion"],["Se raser",10,"raser|rasage|epiler"],["Faire pipi",9,"pipi|uriner"]]],
+["Un sport qu'on regarde à la télé",[["Le football",40,"foot|football"],["Le rugby",18,"rugby"],["Le tennis",14,"tennis|roland garros"],["Le Tour de France",12,"tour de france|cyclisme|velo"],["La Formule 1",10,"formule 1|f1|formule un|course auto"],["Le handball",6,"handball|hand"]]],
+["Une phrase que dit souvent un prof",[["Silence !",30,"silence|taisez vous|chut|calme|du calme"],["Sortez vos cahiers",18,"cahiers|sortez vos cahiers|sortez une feuille|feuille"],["Interrogation surprise",16,"interro|interrogation|controle|interro surprise|devoirs|devoir"],["Au tableau !",14,"tableau|au tableau"],["Vous serez punis",12,"punition|colle|puni|punis|heure de colle|dehors"],["Écoutez-moi",10,"ecoutez|attention|concentrez vous|ecoutez moi"]]],
+["Un objet qu'on perd tout le temps",[["Les clés",34,"cles|clefs|trousseau"],["Le téléphone",18,"telephone|portable"],["La télécommande",16,"telecommande|zapette"],["Les lunettes",14,"lunettes"],["Une chaussette",10,"chaussette|chaussettes"],["Un stylo",8,"stylo|crayon"]]],
+["Une ville européenne pour un week-end",[["Barcelone",26,"barcelone|barcelona"],["Londres",20,"londres|london"],["Rome",16,"rome|roma"],["Amsterdam",14,"amsterdam"],["Lisbonne",12,"lisbonne|lisboa"],["Venise",12,"venise|venezia"]]],
+["Un chant de Noël",[["Vive le vent",30,"vive le vent|jingle bells"],["Petit Papa Noël",26,"petit papa noel|papa noel"],["Douce nuit",14,"douce nuit|silent night|sainte nuit"],["Mon beau sapin",12,"mon beau sapin|beau sapin"],["Il est né le divin enfant",10,"il est ne le divin enfant|divin enfant|il est ne"],["All I Want for Christmas",8,"all i want for christmas|all i want|mariah carey|mariah"]]],
+["Ce qu'on laisse pour le Père Noël la veille de Noël",[["Un verre de lait",26,"lait|verre de lait"],["Des biscuits",26,"biscuits|gateaux|cookies|sables|petits gateaux"],["Une carotte pour les rennes",20,"carotte|carottes"],["Les chaussons devant la cheminée",12,"chaussons|chaussures|souliers|pantoufles"],["Une lettre",10,"lettre|mot|dessin|liste"],["Un petit verre d'alcool",6,"vin|whisky|alcool|cognac|rhum|biere|verre de vin"]]],
+["Ce que fait le Père Noël le 26 décembre",[["Il dort",40,"dormir|dort|sieste|se reposer|repos|se repose|grasse matinee"],["Il part en vacances",20,"vacances|plage|partir en vacances|voyage"],["Il se met au régime",12,"regime|sport|maigrir"],["Il soigne ses rennes",10,"rennes|renne|s occuper des rennes"],["Il prépare l'an prochain",10,"jouets|fabriquer|travailler|atelier|preparer|travaille"],["Il prend un bain",8,"bain|douche|se laver"]]],
+["Un fruit qu'on mange en hiver",[["La clémentine",34,"clementine|mandarine|clementines"],["L'orange",24,"orange|oranges"],["La pomme",14,"pomme|pommes"],["Le kiwi",10,"kiwi"],["La poire",10,"poire"],["Le litchi",8,"litchi|litchis|letchi"]]],
+["Ce qu'on fait quand on n'arrive pas à dormir",[["Compter les moutons",30,"compter les moutons|moutons|compter"],["Lire",20,"lire|livre|lecture"],["Regarder son téléphone",18,"telephone|portable|ecran|reseaux sociaux|scroller|instagram|tiktok"],["Boire une tisane",12,"tisane|lait chaud|verre d eau|boire|camomille|verveine"],["Regarder la télé",12,"tele|television|serie|film|netflix"],["Grignoter",8,"grignoter|manger|frigo|aller au frigo"]]],
+["Un jeu de société qu'on sort à Noël",[["Le Monopoly",28,"monopoly"],["Le Uno",18,"uno"],["Le Trivial Pursuit",16,"trivial pursuit|trivial"],["Le Scrabble",14,"scrabble"],["Le Cluedo",12,"cluedo"],["Un jeu de cartes",12,"cartes|belote|tarot|jeu de cartes|bataille|poker|rami"]]],
+["Ce qu'on dit en trinquant",[["Santé !",34,"sante|a votre sante|bonne sante"],["À la vôtre !",22,"a la votre|a la tienne|votre|tienne"],["Tchin-tchin !",20,"tchin tchin|tchin|tchintchin"],["Cul sec !",10,"cul sec"],["Joyeux Noël !",8,"joyeux noel"],["Bonne année !",6,"bonne annee"]]],
+["Un personnage de Disney que tout le monde connaît",[["Mickey",34,"mickey|mickey mouse"],["Donald",14,"donald|donald duck"],["Simba",14,"simba|le roi lion|roi lion"],["Blanche-Neige",14,"blanche neige"],["Cendrillon",12,"cendrillon"],["Elsa",12,"elsa|reine des neiges"]]],
+["Ce qu'on fait au réveillon après le repas",[["Ouvrir les cadeaux",30,"cadeaux|ouvrir les cadeaux|deballer|cadeau"],["Danser",18,"danser|danse|faire la fete"],["Jouer à des jeux",16,"jeux|jouer|jeu de societe|jeux de societe|cartes"],["S'endormir sur le canapé",14,"dormir|s endormir|sieste|canape|se coucher"],["Aller à la messe de minuit",12,"messe|messe de minuit|eglise"],["Faire la vaisselle",10,"vaisselle|ranger|debarrasser|nettoyer"]]],
+["Un cadeau acheté à la dernière minute",[["Des chocolats",24,"chocolats|chocolat|boite de chocolats"],["Une carte cadeau",22,"carte cadeau|bon d achat|cheque cadeau|argent|billet"],["Du papier cadeau",18,"papier cadeau|papier|scotch|emballage"],["Du parfum",14,"parfum"],["Des fleurs",12,"fleurs|bouquet"],["Des piles",10,"piles|pile"]]],
+["Une couleur de voiture courante",[["Gris",28,"gris|grise|argent|argente|metal"],["Blanc",24,"blanc|blanche"],["Noir",22,"noir|noire"],["Rouge",12,"rouge"],["Bleu",10,"bleu|bleue"],["Vert",4,"vert|verte"]]],
+["Une chose qui fait peur aux enfants",[["Le noir",30,"noir|obscurite|nuit|le noir"],["Les monstres",22,"monstres|monstre|sous le lit|croque mitaine|loup"],["Les araignées",14,"araignees|araignee"],["Les clowns",12,"clowns|clown"],["Les fantômes",12,"fantomes|fantome|esprits"],["Le dentiste",10,"dentiste|medecin|piqure|docteur|vaccin"]]],
+["Ce qu'on fait pendant la pub à la télé",[["Aller aux toilettes",30,"toilettes|pipi|wc|petit coin"],["Aller au frigo",22,"frigo|manger|grignoter|cuisine|gouter"],["Zapper",20,"zapper|changer de chaine|zapping"],["Regarder son téléphone",14,"telephone|portable|smartphone"],["Ranger ou faire la vaisselle",8,"vaisselle|ranger|menage"],["Se servir à boire",6,"boire|a boire|verre"]]],
+["Une chose qui rappelle les années 80",[["Le walkman",22,"walkman|baladeur"],["Les cassettes",20,"cassette|cassettes|k7"],["Le Rubik's Cube",16,"rubik|rubiks cube|rubik s cube|rubik cube"],["Le Minitel",14,"minitel"],["Les permanentes",14,"permanente|mulet|coupe mulet|brushing|coiffure"],["Les vêtements fluo",14,"fluo|epaulettes|survetement|jogging|leggings"]]],
+["Une chose qu'on trouve sur une plage",[["Du sable",30,"sable"],["Un parasol",18,"parasol"],["Une serviette",16,"serviette|drap de bain"],["Des coquillages",14,"coquillages|coquillage"],["De la crème solaire",12,"creme solaire|creme|creme bronzante"],["Un seau et une pelle",10,"seau|pelle|chateau de sable|chateau"]]],
+["Un légume que les enfants détestent",[["Les épinards",30,"epinards"],["Les brocolis",24,"brocolis|brocoli"],["Les choux de Bruxelles",20,"choux de bruxelles|chou de bruxelles|choux de bruxelle"],["Les endives",10,"endives|chicons"],["Les haricots verts",8,"haricots verts|haricots"],["Les courgettes",8,"courgettes"]]],
+["Une phrase que dit souvent une maman",[["Range ta chambre !",30,"range ta chambre|chambre|range|ranger"],["Couvre-toi !",18,"couvre toi|mets un pull|pull|manteau|echarpe"],["À table !",16,"a table|table"],["Brosse-toi les dents !",14,"brosse toi les dents|dents"],["Fais tes devoirs !",12,"devoirs|fais tes devoirs"],["Va te coucher !",10,"va te coucher|coucher|au lit|dodo"]]],
+["Une chose qu'on fait en janvier",[["Un régime",26,"regime|maigrir|sport|detox|salle de sport"],["Des bonnes résolutions",24,"resolutions|bonnes resolutions"],["Les soldes",20,"soldes|shopping"],["Manger la galette des rois",16,"galette|galette des rois|epiphanie|rois"],["Envoyer ses vœux",8,"voeux|cartes de voeux|bonne annee"],["Ranger le sapin",6,"sapin|decorations|deco|ranger le sapin"]]],
+["Un plat typiquement français",[["Le bœuf bourguignon",24,"boeuf bourguignon|bourguignon"],["La blanquette de veau",18,"blanquette"],["Le pot-au-feu",16,"pot au feu"],["Le cassoulet",16,"cassoulet"],["Les escargots",14,"escargots|escargot|cuisses de grenouille|grenouilles"],["Le steak-frites",12,"steak frites|steak|frites"]]],
+["Une activité à la neige",[["Le ski",34,"ski|skier|snowboard|snow"],["Faire un bonhomme de neige",24,"bonhomme de neige|bonhomme"],["Une bataille de boules de neige",18,"bataille|boules de neige|bataille de boules de neige|boule de neige"],["La luge",12,"luge"],["Boire un chocolat chaud",7,"chocolat chaud|vin chaud"],["Manger une raclette",5,"raclette|fondue|tartiflette"]]],
+["Un sujet de dispute en famille",[["La politique",26,"politique|elections"],["L'argent",18,"argent|heritage"],["Les jeux de société",16,"jeux|monopoly|triche|tricher|jeux de societe"],["La télécommande",14,"telecommande|tele|television"],["Le ménage",14,"menage|vaisselle|taches menageres|ranger"],["Le retard",12,"retard|etre en retard"]]],
+["Un mot pour décrire le Père Noël",[["Gros",24,"gros|grosse|ventru|bedonnant|bedaine|ventre|rond|gourmand"],["Barbu",22,"barbu|barbe|barbe blanche"],["Gentil",20,"gentil|sympa|genereux|bon"],["Vieux",14,"vieux|age|vieillard"],["Rouge",10,"rouge"],["Joyeux",10,"joyeux|jovial|rigolo|souriant|rieur|drole"]]],
+["Une application qu'on a tous sur son téléphone",[["WhatsApp",26,"whatsapp"],["Facebook",18,"facebook"],["Instagram",16,"instagram|insta"],["Un GPS",14,"waze|google maps|maps|gps|plans"],["YouTube",14,"youtube"],["La météo",12,"meteo"]]]
+];
+
+/* ---------- le grand sondage: answer matching ---------- */
+const FSTOP=new Set('le la les l un une des du de d au aux a en et ou mon ma mes ton ta tes son sa ses leur leurs pour avec sur dans se s on j y que qu ce c est il elle'.split(' '));
+function fnorm(s){return String(s||'').toLowerCase().replace(/œ/g,'oe').replace(/æ/g,'ae').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(w=>w&&!FSTOP.has(w)).map(w=>w.length>3?w.replace(/[sx]$/,''):w)}
+function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m||!n)return m||n;let p=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+const FAL=new Map();
+function fAliases(q){if(!FAL.has(q))FAL.set(q,q[1].map(([lab,,al])=>[lab,...al.split('|')].map(fnorm).filter(a=>a.length)));return FAL.get(q)}
+/* returns {k,s}: k = answer index, s = 1 sure, .5 unsure (players vote) */
+function fMatch(q,txt){const x=fnorm(txt),xs=x.join(' ');if(!xs)return null;let best=null;
+  fAliases(q).forEach((als,k)=>{for(const al of als){const as=al.join(' ');let s=0;
+    if(xs===as||al.every(w=>x.includes(w)))s=1;
+    else{const tol=as.length>=8?2:as.length>=4?1:0;
+      if(lev(xs,as)<=tol)s=1;
+      else if(al.length===1&&as.length>=5&&x.some(w=>lev(w,as)<=1))s=1;
+      else if(al.length>1&&al.every(w=>x.some(v=>v===w||(w.length>=5&&lev(v,w)<=1))))s=1;
+      else if(as.length>=4&&lev(xs,as)/Math.max(xs.length,as.length)<=.34)s=.5;
+      else if(x.some(v=>v.length>=4&&al.includes(v)))s=.5}
+    if(s&&(!best||s>best.s))best={k,s}}});
+  return best}
+
+/* ---------- le grand sondage: game ---------- */
+let F={phase:null},fTimer=null,fRevT=null,fVoteT=null;
+let fRounds=5,fSecs=60,fFinal=true;
+const fMul=()=>F.fin?2:1;
+function fPool(){const used=new Set(S.fu||[]);const a=FQ.filter(q=>!used.has(q[0])),b=FQ.filter(q=>used.has(q[0]));return shuffle(a).concat(shuffle(b))}
+function startFeud(){const pool=fPool();F={phase:'ans',qs:pool.slice(0,fRounds+1),n:fRounds,i:-1,tot:S.players.map(()=>0),fin:false,only:null};fNext()}
+function fNext(){F.i++;F.q=F.qs[F.i];F.max=F.fin?6:3;F.secs=F.fin?20:fSecs;
+  F.qid='f'+Date.now()%1e9;F.ans={};F.done={};F.res=null;F.open=new Set();F.step=-1;F.rp=S.players.map(()=>0);F.phase='ans';F.start=Date.now();F.end=F.start+F.secs*1000;
+  S.fu=[...new Set([...(S.fu||[]),F.q[0]])].slice(-60);save();
+  render();ding();fRunTimer()}
+function fRunTimer(){clearInterval(fTimer);let last=-1;fTimer=setInterval(()=>{if(F.phase!=='ans'||view!=='feud'){clearInterval(fTimer);return}
+  const left=Math.max(0,F.end-Date.now()),s=Math.ceil(left/1000);const n=$('#fn'),b=$('#fbar');if(n)n.textContent=s;if(b){b.style.width=(left/(F.secs*1000)*100)+'%';b.style.background=s<=5?'var(--red)':'var(--gold)'}
+  if(s!==last&&s<=5&&s>0)tick();last=s;if(left<=0)fClose()},150)}
+const fPlayers=()=>F.only!=null?[F.only]:S.players.map((_,i)=>i);
+function fCheckDone(){const exp=fPlayers().filter(i=>F.only!=null||phoneOn(i));if(exp.length&&exp.every(i=>F.done[i]))setTimeout(fClose,700)}
+function fClose(){if(F.phase!=='ans')return;clearInterval(fTimer);
+  F.res={};F.vq=[];
+  for(const pid of fPlayers()){const out=[];(F.ans[pid]||[]).forEach(t=>{const m=fMatch(F.q,t);
+      if(!m)out.push({t,k:-1,st:'miss'});
+      else if(m.s===1)out.push({t,k:m.k,st:out.some(o=>o.st==='ok'&&o.k===m.k)?'dup':'ok'});
+      else{const o={t,k:m.k,st:'unsure'};out.push(o);F.vq.push({pid,o})}});
+    F.res[pid]=out}
+  fNextVote()}
+function fNextVote(){clearTimeout(fVoteT);
+  while(F.vq.length){const v=F.vq[0];if(F.res[v.pid].some(o=>o.st==='ok'&&o.k===v.o.k)){v.o.st='dup';F.vq.shift();continue}break}
+  if(!F.vq.length){fStartReveal();return}
+  F.cur=F.vq[0];F.vid=F.qid+'v'+F.vq.length;F.votes={};F.voters=S.players.map((_,i)=>i).filter(i=>i!==F.cur.pid&&phoneOn(i));
+  F.phase='vote';render();tone([660,880],.15,'sine',.1);
+  if(F.voters.length)fVoteT=setTimeout(()=>fResolve(),30000)}
+function fResolve(force){if(F.phase!=='vote')return;clearTimeout(fVoteT);
+  const v=Object.values(F.votes),yes=v.filter(Boolean).length,no=v.length-yes;
+  const ok=force!==undefined?force:yes>=no;
+  F.cur.o.st=ok?(F.res[F.cur.pid].some(o=>o.st==='ok'&&o.k===F.cur.o.k)?'dup':'ok'):'miss';ok?ding():buzz();
+  F.vq.shift();setTimeout(fNextVote,ok?900:900);F.phase='voted';F.lastOk=ok;render()}
+function fStartReveal(){F.phase='rev';F.step=-1;render();fRevT=setTimeout(fStep,1200)}
+function fFinders(k){return Object.keys(F.res).map(Number).filter(pid=>F.res[pid].some(o=>o.st==='ok'&&o.k===k))}
+function fStep(){clearTimeout(fRevT);if(F.phase!=='rev'||F.step>=6)return;F.step++;
+  if(F.step<6){const k=5-F.step;F.open.add(k);const who=fFinders(k);const base=F.q[1][k][1]*S.pts.feud;
+    who.forEach(pid=>{const pts=(base+(k===0?S.pts.feudTop:0))*fMul();F.rp[pid]+=pts;F.tot[pid]+=pts;setTimeout(()=>award(pid,pts,F.fin?'Finale du Grand Sondage':'Grand Sondage','feud',document.querySelector(`[data-ft="${k}"]`)),350)});
+    render();if(who.length){k===0?(jingle(),confetti(120)):ding()}else tone([330,262],.18,'triangle',.12);
+    fRevT=setTimeout(fStep,k===1?2200:1700)}
+  else{const miss=Object.values(F.res).some(r=>r.some(o=>o.st==='miss'));render();if(miss){bigX();buzz()}}}
+function fRevealAll(){clearTimeout(fRevT);while(F.phase==='rev'&&F.step<6){fStep();clearTimeout(fRevT)}}
+function bigX(){if(reduce)return;const d=document.createElement('div');d.className='bigx';d.textContent='✗';document.body.appendChild(d);setTimeout(()=>d.remove(),1300)}
+function fFinalPid(){let b=0;F.tot.forEach((v,i)=>{if(v>F.tot[b]||(v===F.tot[b]&&S.players[i].score>S.players[b].score))b=i});return b}
+function fAfterRound(){clearTimeout(fRevT);
+  if(F.fin||(F.i+1>=F.n&&!fFinal)){F.phase='end';render();confetti(220);jingle();sleigh();return}
+  if(F.i+1>=F.n){F.fin=true;F.only=fFinalPid();F.phase='fi';render();jingle();return}
+  fNext()}
+function fState(){const g={ph:'f'+F.phase,qid:F.qid,n:F.i+1,of:F.n,fin:F.fin,only:F.only};
+  if(F.phase==='ans'){g.q=F.q[0];g.max=F.max;g.left=Math.max(0,F.end-Date.now())}
+  if(F.phase==='vote'){g.vid=F.vid;g.au=F.cur.pid;g.txt=F.cur.o.t.slice(0,40);g.cand=F.q[1][F.cur.o.k][0];g.q=F.q[0];g.vs=F.voters}
+  if(F.phase==='rev'||F.phase==='voted'||F.phase==='end')g.rp=F.rp;
+  if(F.phase==='end')g.rp=F.tot;
+  return g}
+function fOnMsg(m,pid){
+  if(m.t==='fa'&&F.phase==='ans'&&m.qid===F.qid&&Array.isArray(m.list)&&(F.only==null||F.only===pid)){
+    F.ans[pid]=m.list.filter(t=>typeof t==='string'&&t.trim()).map(t=>t.trim().slice(0,40)).slice(0,F.max);
+    if(m.done||F.ans[pid].length>=F.max)F.done[pid]=true;tone([1200],.06,'sine');fWho();broadcast();fCheckDone()}
+  if(m.t==='fv'&&F.phase==='vote'&&m.vid===F.vid&&F.voters.includes(pid)&&typeof m.y==='boolean'){F.votes[pid]=m.y;fWho();if(F.voters.every(i=>i in F.votes))setTimeout(()=>fResolve(),500)}}
+
+function ftile(k){const a=F.q[1][k],open=F.open?.has(k);
+  if(!open)return `<div class="ft" data-ft="${k}"><span class="n">${k+1}</span><span class="lb"></span></div>`;
+  const who=fFinders(k);
+  return `<div class="ft open ${who.length?'':'none'}" data-ft="${k}"><span class="n">${k+1}</span><span class="lb">${esc(a[0])}</span><span class="fw">${who.map(i=>`<span class="av" style="--c:${okCol(S.players[i].color)}">${pic(S.players[i])}</span>`).join('')}</span><span class="pv">${a[1]}</span></div>`}
+function fWho(){const w=$('#fwho');if(!w||!F.q)return;
+  const ids=F.phase==='vote'||F.phase==='voted'?S.players.map((_,i)=>i):fPlayers();
+  w.innerHTML=ids.map(i=>{const p=S.players[i];let st='',body='';
+    if(F.phase==='ans'){const n=(F.ans[i]||[]).length;st=F.done[i]?'Terminé ✓':n?`${n} réponse${n>1?'s':''} envoyée${n>1?'s':''}`:phoneOn(i)?'Écrit sur son téléphone…':'Pas de téléphone connecté';
+      if(F.fin)body=`<div class="fl">${(F.ans[i]||[]).map(t=>`<span>${esc(t)}</span>`).join('')}</div>`}
+    else if(F.phase==='vote'||F.phase==='voted'){st=i===F.cur.pid?'Sa réponse est jugée':F.voters.includes(i)?(i in F.votes?'A voté ✓':'Vote…'):'Pas de téléphone'}
+    else{st=F.rp[i]?`<span class="pts">+${F.rp[i].toLocaleString('fr-FR')}</span>`:'0 point';
+      if(F.step>=6)body=`<div class="fl">${(F.res[i]||[]).map(o=>o.st==='ok'?`<span class="ok">✓ ${esc(F.q[1][o.k][0])}</span>`:o.st==='dup'?`<span class="dup">${esc(o.t)} · déjà comptée</span>`:`<span class="no">✗ ${esc(o.t)}</span>`).join('')||'<span class="no">Aucune réponse</span>'}</div>`}
+    return `<div class="wb ${F.done?.[i]||i in (F.votes||{})?'in':''}" style="--c:${okCol(p.color)}"><div class="av">${pic(p)}</div><b>${esc(p.name)}</b><div class="st">${st}</div>${body}</div>`}).join('')}
+function rFeud(){
+  if(F.phase==='setup'||!F.phase){F.phase='setup';const left=FQ.filter(q=>!(S.fu||[]).includes(q[0])).length;
+    const sel=(id,vals,cur,lab)=>`<label style="display:block;margin-top:12px">${lab}<select id="${id}">${vals.map(([v,t])=>`<option value="${v}" ${v===cur?'selected':''}>${t}</option>`).join('')}</select></label>`;
+    app.innerHTML=bar()+`<section class="band f-gold">${aura(['#0a0a0a','#fff'],4)}<div class="wrap" style="position:relative"><h1 style="font-size:clamp(40px,7vw,90px)">Le grand<br>sondage</h1><p style="font-weight:600;max-width:52ch">Une question, six réponses cachées, classées de la plus populaire à la moins populaire. Chacun joue pour soi et tape jusqu'à 3 réponses sur son téléphone, tous en même temps. Chaque réponse trouvée rapporte ses points ×${S.pts.feud}, et la réponse n°1 donne ${S.pts.feudTop} points en bonus. À la fin, le meneur joue la finale seul : 20 secondes, 6 réponses, points doublés.</p></div></section>
+    <section class="band"><div class="wrap two"><div class="panel"><h3>Préparer la partie</h3>
+    ${sel('frn',[[3,'3 manches'],[5,'5 manches'],[7,'7 manches'],[10,'10 manches']],fRounds,'Nombre de manches')}
+    ${sel('fsec',[[45,'45 secondes'],[60,'60 secondes'],[90,'90 secondes']],fSecs,'Temps pour répondre')}
+    <label style="display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:800"><input type="checkbox" id="ffin" ${fFinal?'checked':''} style="width:24px;height:24px;min-height:0">Finale pour le meneur</label>
+    <div class="row" style="margin-top:18px"><button data-act="fstart" style="background:var(--gold)">Lancer le sondage</button></div>
+    <p class="note">${FQ.length} questions, dont ${left} pas encore jouées. Chaque joueur répond avec son téléphone, l'hôte aussi : le grand écran ne montre jamais les réponses avant la révélation. Quand l'appli hésite sur une réponse, ce sont les autres joueurs qui votent. Les chiffres du sondage sont nos estimations, pas un vrai sondage.</p></div>
+    <div>${joinBox()}<div data-strip style="margin-top:14px"></div></div></div></section>`;refreshScores();drawQR();return}
+  if(F.phase==='end'){const r=S.players.map((p,i)=>({...p,i,score:F.tot[i]||0})).sort((a,b)=>b.score-a.score);
+    app.innerHTML=bar()+`<section class="band f-gold" style="min-height:80vh">${aura(['#0a0a0a','#fff'],3)}<div class="wrap" style="position:relative"><h2>Sondage terminé</h2><p style="font-weight:600">Points gagnés pendant cette partie</p>
+    ${podium(r)}<div class="row" style="margin-top:24px"><button class="dark" data-act="fagain">Une autre partie</button><button class="line" data-go="home">Retour aux jeux</button></div></div></section>`;return}
+  if(F.phase==='fi'){const p=S.players[F.only];
+    app.innerHTML=bar()+`<section class="band f-red" style="min-height:80vh">${aura(['#0a0a0a','#fff'],6)}<div class="wrap" style="position:relative;text-align:center"><p class="disp" style="font-size:22px">La finale</p><div class="fin-ph pop" style="--c:${okCol(p.color)}">${pic(p)}</div><h1 style="font-size:clamp(36px,6vw,80px)">${esc(p.name)}</h1>
+    <p style="font-weight:700;font-size:20px;max-width:40ch;margin:10px auto">Seul sur son téléphone : 20 secondes pour trouver jusqu'à 6 réponses. Tous les points sont doublés. Les autres regardent ses réponses arriver en direct.</p>
+    <div class="row" style="justify-content:center;margin-top:20px"><button class="dark" data-act="fgo">C'est parti !</button></div></div></section>`;return}
+  const head=`<div class="qhead" style="margin-top:22px"><span class="pill" style="background:${F.fin?'var(--red)':'var(--gold)'};color:#000">${F.fin?`Finale · ${esc(S.players[F.only].name)} · points ×2`:`Manche ${F.i+1} sur ${F.n}`}</span><span class="pill">Le grand sondage</span>${F.phase==='ans'?'<span class="big-n" id="fn"></span>':''}</div>${F.phase==='ans'?'<div class="bar"><i id="fbar"></i></div>':''}`;
+  let mid='',btns='';
+  if(F.phase==='ans'){btns=`<button data-act="fclose">Fin des réponses</button>`}
+  if(F.phase==='vote'||F.phase==='voted'){const c=F.cur,p=S.players[c.pid];
+    mid=`<div class="vote pop" style="--c:${okCol(p.color)}"><div class="av">${pic(p)}</div><div><p class="small" style="font-weight:800">${esc(p.name)} a répondu</p><div class="vt">« ${esc(c.o.t)} »</div><p style="font-weight:800;font-size:20px">Ça compte pour « ${esc(F.q[1][c.o.k][0])} » ?</p>
+    ${F.phase==='voted'?`<div class="disp" style="font-size:28px;color:${F.lastOk?'var(--lime)':'var(--red)'}">${F.lastOk?'Accepté !':'Refusé !'}</div>`:`<p class="small">${F.voters.length?`Les autres votent sur leur téléphone (${Object.keys(F.votes).length}/${F.voters.length}). Égalité : accepté.`:'Aucun autre téléphone pour voter : décidez ensemble.'}</p>`}</div></div>`;
+    if(F.phase==='vote')btns=`<button style="background:var(--lime)" data-act="fyes">Accepter</button><button class="line" data-act="fno">Refuser</button>`}
+  if(F.phase==='rev')btns=F.step<6?`<button data-act="fall">Tout révéler</button>`:`<button style="background:var(--gold)" data-act="fnext">${F.fin?'Voir les résultats':F.i+1<F.n?'Manche suivante':fFinal?'Passer à la finale':'Voir les résultats'}</button>`;
+  app.innerHTML=bar()+`<section class="band"><div class="wrap"><div data-strip></div>${head}
+   <div class="qtext pop" style="max-width:none">${esc(F.q[0])}</div>${mid}
+   <div class="fboard">${[0,1,2,3,4,5].map(ftile).join('')}</div>
+   <div class="who" id="fwho"></div>
+   <div class="row" style="justify-content:center;margin-top:20px">${btns}<button class="line" data-act="fquit">Arrêter la partie</button></div></div></section>`;
+  refreshScores();fWho()}
+
+/* phone side */
+let fTick=null;
+function phoneFeud(g,wrapP,head){
+  if(g.ph==='fans'){
+    if(g.qid!==P.fq){P.fq=g.qid;P.fl=[];P.fd=false;P.fv=null}
+    P.fend=Date.now()+(Number(g.left)||0);
+    if(g.only!=null&&g.only!==P.pid){app.dataset.fk='';app.innerHTML=wrapP('f-red',`<div class="pbig">Finale !</div><p style="font-weight:700;font-size:20px">${esc(g.names[g.only])} joue seul. Regardez ses réponses arriver sur le grand écran.</p>`);return}
+    const done=P.fd||P.fl.length>=g.max,key=g.qid+':'+P.fl.length+':'+done;
+    if(app.dataset.fk===key&&$('#fin'))return;app.dataset.fk=key;
+    const list=`<div class="fl" style="margin:10px 0">${P.fl.map(t=>`<span class="ok">${esc(t)}</span>`).join('')}</div>`;
+    if(done){app.innerHTML=wrapP('f-gold',`<div class="pbig">C'est envoyé !</div>${list}<p style="font-weight:700">Attendez les autres et regardez le grand écran.</p>`);return}
+    app.innerHTML=`<div class="phone">${head}<div class="body" style="justify-content:flex-start"><div class="row" style="justify-content:space-between"><span class="pill" style="background:var(--gold);color:#000">${g.fin?'Finale · ×2':'Manche '+(Number(g.n)||'')}</span><span class="disp" style="font-size:30px" id="pfn"></span></div>
+     <p style="font-weight:800;font-size:22px;margin:14px 0">${esc(g.q||'')}</p>
+     <input type="text" id="fin" maxlength="40" autocomplete="off" autocapitalize="off" enterkeyhint="send" placeholder="Votre réponse ${P.fl.length+1} sur ${Number(g.max)||3}" style="font-size:20px">
+     <div class="row" style="margin-top:10px"><button style="background:var(--gold);flex:1" data-act="fsend">Envoyer</button>${P.fl.length?'<button class="line" data-act="fdone">J\'ai fini</button>':''}</div>${list}</div></div>`;
+    setTimeout(()=>$('#fin')?.focus(),50);fTickOn();return}
+  app.dataset.fk='';
+  if(g.ph==='fvote'){const mine=g.au===P.pid,can=Array.isArray(g.vs)&&g.vs.includes(P.pid);
+    if(mine){app.innerHTML=wrapP('f-ice',`<div class="pbig">Suspense…</div><p style="font-weight:700;font-size:20px">Les autres votent sur votre réponse « ${esc(g.txt)} ».</p>`);return}
+    if(!can||P.fv===g.vid){app.innerHTML=wrapP('f-ice',`<div class="pbig">${P.fv===g.vid?'Vote envoyé':'Regardez l\'écran'}</div><p style="font-weight:700">Résultat sur le grand écran.</p>`);return}
+    app.innerHTML=wrapP('f-gold',`<p style="font-weight:800">${esc(g.names[g.au])} a répondu</p><div class="pbig" style="font-size:34px">« ${esc(g.txt)} »</div><p style="font-weight:800;font-size:20px">Ça compte pour « ${esc(g.cand)} » ?</p><div class="row"><button class="dark" style="flex:1;min-height:80px;font-size:22px" data-fv="1">Oui</button><button class="line" style="flex:1;min-height:80px;font-size:22px" data-fv="0">Non</button></div>`);return}
+  if(g.ph==='ffi'){app.innerHTML=wrapP('f-red',g.only===P.pid?`<div class="pbig">C'est vous la finale !</div><p style="font-weight:700;font-size:20px">20 secondes, 6 réponses, points doublés. Préparez vos pouces.</p>`:`<div class="pbig">Finale</div><p style="font-weight:700;font-size:20px">${esc(g.names[g.only])} joue la finale. Croisez les doigts (ou pas).</p>`);return}
+  const pts=Number(g.rp?.[P.pid])||0;
+  if(g.ph==='fend'){app.innerHTML=wrapP('f-gold',`<div class="pbig">Sondage terminé</div><p style="font-weight:800;font-size:22px">Vous avez gagné ${pts.toLocaleString('fr-FR')} points.</p>`);return}
+  app.innerHTML=wrapP(pts?'f-lime':'f-ice',`<div class="pbig">${pts?'+'+pts.toLocaleString('fr-FR'):'Regardez l\'écran'}</div><p style="font-weight:700">Les réponses se dévoilent sur le grand écran.</p>`)}
+function fTickOn(){if(fTick)return;fTick=setInterval(()=>{const el=$('#pfn');if(el&&P.fend)el.textContent=Math.max(0,Math.ceil((P.fend-Date.now())/1000))+' s'},250)}
+function fSend(){const i=$('#fin'),g=P.g;if(!i||!g||g.ph!=='fans')return;const t=i.value.trim().slice(0,40);if(!t){i.focus();return}
+  if(P.fl.some(x=>fnorm(x).join(' ')===fnorm(t).join(' '))){i.value='';i.placeholder='Déjà envoyée, essayez autre chose';i.focus();return}
+  P.fl.push(t);const done=P.fl.length>=(Number(g.max)||3);if(net&&P.pid!=null)net.send({t:'fa',pid:P.pid,qid:P.fq,list:P.fl,done});tone([988],.08);try{navigator.vibrate&&navigator.vibrate(25)}catch(_){}renderPhone()}
+function fDone(){P.fd=true;if(net&&P.pid!=null)net.send({t:'fa',pid:P.pid,qid:P.fq,list:P.fl,done:true});renderPhone()}
 
 /* ---------- hitster ---------- */
 const CATS={A:['Artiste solo ou groupe ?','Sorti avant 2000 ?','Année à ±4 ans','Décennie','Année à ±2 ans'],B:['Titre de la chanson','Année exacte','Artiste','Décennie','Année à ±3 ans']};
@@ -801,7 +1028,7 @@ function rQuick(){
 /* ---------- settings ---------- */
 function rSettings(){
   app.innerHTML=bar()+`<section class="band"><div class="wrap two"><div class="panel"><h3>Points</h3><div class="row" style="margin-top:12px">
-  ${[['triv','Bonne réponse au quiz'],['trivBonus','Bonus rapidité max (quiz)'],['hit','Bonne réponse Hitster'],['bingo','Bingo Hitster'],['beat','Rythme : par niveau'],['beatPerfect','Rythme : bonus parfait']].map(([k,l])=>`<label style="flex:1;min-width:150px" class="small">${l}<input type="number" step="50" data-pts="${k}" value="${S.pts[k]}"></label>`).join('')}</div>
+  ${[['triv','Bonne réponse au quiz'],['trivBonus','Bonus rapidité max (quiz)'],['hit','Bonne réponse Hitster'],['bingo','Bingo Hitster'],['beat','Rythme : par niveau'],['beatPerfect','Rythme : bonus parfait'],['feud','Sondage : points ×'],['feudTop','Sondage : bonus réponse n°1']].map(([k,l])=>`<label style="flex:1;min-width:150px" class="small">${l}<input type="number" step="50" data-pts="${k}" value="${S.pts[k]}"></label>`).join('')}</div>
   <h3 style="margin-top:24px">Nouvelle soirée</h3><p class="muted small">Remet les scores et le récap à zéro. Les joueurs et les photos restent.</p><button style="background:var(--red)" data-act="reset">Remettre les scores à zéro</button>
   <h3 style="margin-top:24px">Photos</h3><p class="muted small">Les photos restent uniquement sur cet appareil et ne sont jamais envoyées en ligne.</p><button class="line" data-act="nophotos" ${S.players.some(p=>p.photo)?'':'disabled'}>Supprimer toutes les photos</button></div>
   <div class="panel"><h3>Vos propres questions</h3><p class="muted small">Une par ligne : question | bonne réponse | fausse | fausse | fausse.</p>
@@ -819,6 +1046,8 @@ function wrapped(){
   if(hi[0].v)sl.push(['f-pink',lab('Le héros de Hitster')+`<div class="ph">${pic(hi[0])}</div><div class="big">${esc(hi[0].name)}</div>`+txt(`${hi[0].v} chansons trouvées${bi[0].v?`, et ${esc(bi[0].name)} a crié bingo ${bi[0].v} fois`:''}.`)]);
   const be=S.players.map((p,i)=>({...p,i,v:S.log.filter(l=>l.pid===i&&l.g==='beat').reduce((a,l)=>a+l.pts,0)})).sort((a,b)=>b.v-a.v);
   if(be[0].v)sl.push(['f-violet',lab('Roi du rythme')+`<div class="ph">${pic(be[0])}</div><div class="big">${esc(be[0].name)}</div>`+txt(`${be[0].v.toLocaleString('fr-FR')} points sans jamais confondre poisson et poison.`)]);
+  const fe=S.players.map((p,i)=>({...p,i,v:S.log.filter(l=>l.pid===i&&l.g==='feud').reduce((a,l)=>a+l.pts,0)})).sort((a,b)=>b.v-a.v);
+  if(fe[0].v)sl.push(['f-ice',lab('Le plus dans la moyenne')+`<div class="ph">${pic(fe[0])}</div><div class="big">${esc(fe[0].name)}</div>`+txt(`${fe[0].v.toLocaleString('fr-FR')} points au grand sondage. Pense exactement comme tout le monde, et c'est un compliment.`)]);
   sl.push(['f-gold',lab('Le ticket de caisse')+`<div class="receipt"><div style="text-align:center;font-weight:700">XMAS GAME NIGHT ’26<br>${new Date().toLocaleDateString('fr-FR')}</div><hr>${r.map((p,k)=>`<div class="ln"><span>${k+1}. ${esc(p.name.toUpperCase())}</span><span>${p.score.toLocaleString('fr-FR')}</span></div>`).join('')}<hr><div class="ln"><b>TOTAL</b><b>${tot.toLocaleString('fr-FR')}</b></div><div style="text-align:center;margin-top:8px">MERCI D'AVOIR JOUÉ</div></div>`]);
   sl.push(['f-red',lab('Votre champion')+podium(r)+`<div class="big" style="font-size:clamp(30px,6vw,72px);margin-top:18px">Joyeux Noël, ${esc(r[0].name)} !</div>`,true]);
   const o=document.createElement('div');let i=0,tm=null;
@@ -844,6 +1073,7 @@ function renderPhone(){
       <div class="pc" style="--c:${col};max-width:280px;margin:16px 0"><div class="ph">${pic(myP)}<label class="cam">${P.photo?'Reprendre':'Prendre un selfie'}<input type="file" accept="image/*" capture="user" id="myphoto"></label></div>
       <div class="bd"><input type="text" id="myname" maxlength="24" value="${esc(P.name||g.names[P.pid])}" aria-label="Votre nom"></div></div>
       <div class="row"><button class="dark" data-act="saveme">C'est parti</button><button class="line" data-act="switchme">Je suis quelqu'un d'autre</button></div>`);return}
+  if(['fans','fvote','fvoted','frev','fend','ffi'].includes(g.ph)){phoneFeud(g,wrapP,head);return}
   if(g.ph==='q'&&g.qid){
     if(g.qid!==P.lastQid){P.lastQid=g.qid;P.a=null}
     if(P.a!=null){app.innerHTML=wrapP('c'+P.a,`<div class="pbig">Réponse validée !</div><p style="font-weight:700;font-size:20px">${esc(g.opts?.[P.a]??'')}</p><p style="font-weight:600">Regardez le grand écran.</p>`);return}
@@ -851,7 +1081,7 @@ function renderPhone(){
   if(g.ph==='rev'&&g.qid===P.lastQid){const pts=Number(g.res?.[P.pid])||0;
     if(pts&&P.cf!==g.qid){P.cf=g.qid;confetti(70);ding()}
     app.innerHTML=wrapP(pts?'f-lime':'f-red',`<div class="pbig pop">${pts?'Bravo !<br>+'+pts:P.a==null?'Trop lent !':'Raté !'}</div>${pts&&Number(g.ms?.[P.pid])>=0?`<p style="font-weight:800;font-size:20px">Répondu en ${secs(Number(g.ms[P.pid]))}${g.fast===P.pid?' · le plus rapide !':''}</p>`:''}<p style="font-weight:700;font-size:18px">La bonne réponse était ${SHAPE_NAMES[g.cor]??''}.</p>`);return}
-  app.innerHTML=wrapP('f-ice',`<div class="pbig">Regardez le grand écran</div><p style="font-weight:700">${g.ph==='hit'?'C\'est l\'heure de Hitster Bingo. Sortez votre carte et un stylo.':'Les réponses du quiz apparaîtront ici.'}</p>`)}
+  app.innerHTML=wrapP('f-ice',`<div class="pbig">Regardez le grand écran</div><p style="font-weight:700">${g.ph==='hit'?'C\'est l\'heure de Hitster Bingo. Sortez votre carte et un stylo.':'Les questions des jeux apparaîtront ici.'}</p>`)}
 
 /* ================= events ================= */
 document.addEventListener('click',async e=>{
@@ -859,6 +1089,7 @@ document.addEventListener('click',async e=>{
   if(d.go){go(d.go);return}
   if(d.me!=null){P.pid=+d.me;P.editing=true;saveP();sendMe();tone([784],.1);renderPhone();return}
   if(d.ans!=null){P.a=+d.ans;sendAns();tone([988],.1);try{navigator.vibrate&&navigator.vibrate(30)}catch(_){}renderPhone();return}
+  if(d.fv!=null){const g=P.g;if(g&&g.vid&&net&&P.pid!=null){net.send({t:'fv',pid:P.pid,vid:g.vid,y:d.fv==='1'});P.fv=g.vid;tone([988],.08);renderPhone()}return}
   if(d.pick){const [i,k]=d.pick.split(',').map(Number);hostPick(i,k);return}
   if(d.lvl){selLvl=+d.lvl;rTrivia();return}
   if(d.cat){selCats.has(d.cat)?selCats.delete(d.cat):selCats.add(d.cat);if(!selCats.size)selCats.add(d.cat);rTrivia();return}
@@ -869,6 +1100,11 @@ document.addEventListener('click',async e=>{
   if(d.bingo!=null){const i=+d.bingo;if(await ask(`${S.players[i].name} a-t-il complété une ligne ?`)){award(i,S.pts.bingo,'Bingo Hitster','bingo');confetti(220);sleigh();rHit()}return}
   if(d.hx){const [i,v]=d.hx.split(',').map(Number);H.x=H.x||S.players.map(()=>0);if(v<0&&!H.x[i])return;H.x[i]+=v;award(i,v*S.pts.hit,v>0?'Case Hitster':'Case rayée','hit',b);v>0?tone([784,988],.1,'sine',.08):buzz();rHit();return}
   if(d.q){const [i,v]=d.q.split(',').map(Number);Qn=($('#qn')?.value||'').trim();award(i,v,Qn||'Autre jeu','other',b);if(v>=1000){confetti();jingle()}else if(v>0)ding();rQuick();return}
+  if(d.np){const n=+d.np,cur=S.players.length;if(n===cur)return;
+    if(n<cur){const gone=S.players.slice(n);if(gone.some(p=>p.score||p.photo)&&!await ask(`Retirer ${gone.map(p=>p.name).join(', ')} ? Ses points et sa photo seront effacés.`))return;
+      S.players=S.players.slice(0,n);for(const k in phones)if(+k>=n)delete phones[k];S.log=S.log.filter(l=>l.pid<n);if(S.fast&&S.fast.pid>=n)S.fast=null}
+    else while(S.players.length<n){const i=S.players.length,used=S.players.map(p=>p.color);S.players.push({name:'Joueur '+(i+1),color:(PAL.find(x=>!used.includes(x[1]))||PAL[i%PAL.length])[1],score:0})}
+    H.x=null;T={phase:null};F={phase:null};B.pid=0;save();rPlayers();broadcast();return}
   if(d.col){const [i,c]=d.col.split(',');S.players[+i].color=okCol(c);save();rPlayers();broadcast();return}
   if(d.nophoto!=null){delete S.players[+d.nophoto].photo;save();rPlayers();return}
   switch(d.act){
@@ -887,6 +1123,17 @@ document.addEventListener('click',async e=>{
    case 'tquit':if(await ask('Terminer ce quiz ? Les points déjà marqués restent.')){clearInterval(timerId);T.phase='end';render()}break;
    case 'tagain':T={phase:'setup'};render();break;
    case 'spin':spin();break;
+   case 'fstart':fRounds=+$('#frn').value;fSecs=+$('#fsec').value;fFinal=$('#ffin').checked;startFeud();break;
+   case 'fclose':fClose();break;
+   case 'fyes':fResolve(true);break;
+   case 'fno':fResolve(false);break;
+   case 'fall':fRevealAll();break;
+   case 'fnext':fAfterRound();break;
+   case 'fgo':fNext();break;
+   case 'fagain':F={phase:'setup'};render();break;
+   case 'fquit':if(await ask('Arrêter cette partie ? Les points déjà marqués restent.')){clearInterval(fTimer);clearTimeout(fRevT);clearTimeout(fVoteT);F={phase:'setup'};render()}break;
+   case 'fsend':fSend();break;
+   case 'fdone':fDone();break;
    case 'bstart':startBeat();break;
    case 'bstop':stopBeat();break;
    case 'bagain':B.done=false;rBeat();break;
@@ -898,6 +1145,7 @@ document.addEventListener('click',async e=>{
    case 'nophotos':if(await ask('Supprimer toutes les photos des joueurs de cet appareil ?')){S.players.forEach(p=>delete p.photo);save();render()}break;
    case 'reset':if(await ask('Remettre tous les scores à zéro et effacer le récap ?')){S.players.forEach(p=>p.score=0);S.log=[];S.fast=null;save();render()}break;
   }});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fin'){e.preventDefault();fSend()}});
 document.addEventListener('input',e=>{const t=e.target;
   if(t.dataset.name!=null){S.players[+t.dataset.name].name=t.value.trim()||('Joueur '+(+t.dataset.name+1));save();broadcast()}
   if(t.dataset.pts){S.pts[t.dataset.pts]=Math.round(+t.value||0);save()}
