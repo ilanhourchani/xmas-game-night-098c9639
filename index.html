@@ -411,7 +411,7 @@ function readPhoto(file){return new Promise((res,rej)=>{const img=new Image(),u=
 function award(pid,pts,why,g,el){
   if(!pts||!S.players[pid])return;S.players[pid].score+=pts;S.log.unshift({pid,pts,why,g,t:Date.now()});S.log=S.log.slice(0,400);save();
   floatPts(el||document.querySelector(`[data-pl="${pid}"]`),(pts>0?'+':'')+pts);refreshScores();broadcast()}
-function undo(){const l=S.log.shift();if(!l)return;S.players[l.pid].score-=l.pts;save();render()}
+function undo(){const l=S.log.shift();if(!l)return;S.players[l.pid].score-=l.pts;if(l.g==='hit'&&H.x)H.x[l.pid]=Math.max(0,H.x[l.pid]-Math.sign(l.pts));save();render()}
 const ranked=()=>S.players.map((p,i)=>({...p,i})).sort((a,b)=>b.score-a.score);
 function leaderIdx(){const r=ranked();return r[0].score>0&&r[0].score>(r[1]?.score??-1)?r[0].i:-1}
 const ord=n=>n===1?'1re':n+'e';
@@ -518,7 +518,7 @@ function rHome(){const total=S.players.reduce((a,p)=>a+p.score,0);
   <section class="band"><div class="wrap"><div class="row" style="justify-content:space-between;margin-bottom:16px"><h2>Le classement</h2><span class="pill" style="background:#fff;color:#000">${total.toLocaleString('fr-FR')} points pour l'instant</span></div><div data-cards></div></div></section>
   <section class="band" style="padding-top:0"><div class="wrap"><h2 style="margin-bottom:16px">Choisissez un jeu</h2><div class="games">
    <button class="game f-lime" data-go="trivia"><h3>Quiz</h3><p>Des manches de quiz sur le grand écran. Répondez sur votre téléphone : plus vous êtes rapide, plus vous marquez.</p><span class="go">Jouer →</span></button>
-   <button class="game f-pink" data-go="hitster"><h3>Hitster Bingo</h3><p>Faites tourner la roue, battez le chrono de 25 secondes, cochez les bonnes réponses, criez bingo.</p><span class="go">Jouer →</span></button>
+   <button class="game f-pink" data-go="hitster"><h3>Hitster Bingo</h3><p>Jouez avec votre jeu, comptez les cases et les bingos ici.</p><span class="go">Jouer →</span></button>
    <button class="game f-ice" data-go="quick"><h3>Autre jeu</h3><p>Mimes, Pictionary, cartes. Jouez à table, comptez les points ici.</p><span class="go">Compter →</span></button>
    <button class="game f-violet" data-go="beat"><h3>Dis-le en rythme</h3><p>Une grille d'images, un beat qui accélère et des mots qui se ressemblent. Ne vous emmêlez pas !</p><span class="go">Jouer →</span></button>
    <div class="game soon"><h3>Bientôt</h3><p>De la place pour les prochains jeux.</p></div></div></div></section>
@@ -594,18 +594,14 @@ function wheelSVG(){const n=5,R=100;let s='';
    const tx=100+62*Math.cos(am),ty=100+62*Math.sin(am);
    s+=`<text x="${tx}" y="${ty}" transform="rotate(${am*180/Math.PI} ${tx} ${ty})" text-anchor="middle" dominant-baseline="middle" font-family="Unbounded,Inter,sans-serif" font-size="10.5" font-weight="900" fill="${i===4?'#fff':'#0a0a0a'}">${esc(t)}</text>`});
   return `<svg class="wheel" id="wheel" viewBox="0 0 200 200" style="transform:rotate(${H.rot}deg)">${s}<circle cx="100" cy="100" r="15" fill="#fff" stroke="#0a0a0a" stroke-width="3"/></svg>`}
-function rHit(){const live=H.end>Date.now();
-  app.innerHTML=bar()+`<section class="band f-pink">${aura(['#0a0a0a','#fff'],4)}<div class="wrap" style="position:relative"><div data-strip></div>
-  <div class="two" style="margin-top:20px"><div style="text-align:center"><div class="row" style="justify-content:space-between"><h2>Hitster Bingo</h2><div class="tog"><button class="${H.side==='A'?'on':''}" data-side="A">Débutants</button><button class="${H.side==='B'?'on':''}" data-side="B">Experts</button></div></div>
-   <div class="wheelbox"><svg class="pointer" viewBox="0 0 40 40"><path d="M20 38L6 6h28z" fill="#0a0a0a"/></svg>${wheelSVG()}</div>
-   <div class="cat" id="cat">${H.cat==null?'Tournez la roue':esc(CATS[H.side][H.cat])}</div>
-   <div class="row" style="justify-content:center"><button class="dark" data-act="spin">Tourner</button><button data-act="htimer">${live?'Relancer':'Lancer'} le chrono 25 s</button><span id="htm" class="big-n" style="font-size:44px"></span></div>
-   <p class="note">À utiliser à la place de la boule disco, ou juste pour le chrono. Scannez la carte dans l'appli Hitster comme d'habitude.</p></div>
-  <div class="panel" style="background:#0a0a0a;color:#fff"><h3>Qui a trouvé ?</h3><p class="muted small">Cochez ceux qui ont bon, puis validez la chanson. +${S.pts.hit} chacun.</p>
-   ${S.players.map((p,i)=>`<div class="plrow ${H.right.includes(i)?'ok':''}" style="--c:${okCol(p.color)}"><span class="av">${pic(p)}</span><span class="nm">${esc(p.name)}</span><button class="${H.right.includes(i)?'':'line'}" style="${H.right.includes(i)?'background:var(--lime)':''}" data-right="${i}">${H.right.includes(i)?'Trouvé !':'Trouvé ?'}</button><button style="background:var(--pink)" data-bingo="${i}">Bingo !</button></div>`).join('')}
-   <div class="row" style="margin-top:6px"><button data-act="hscore" style="background:var(--lime)" ${H.right.length?'':'disabled'}>Valider la chanson</button><button class="line" data-act="hnone">Personne n'a trouvé</button></div>
-   <p class="note" style="margin-top:12px">Bingo = une ligne complète sur votre carte : +${S.pts.bingo}. Côté Débutants, une année exacte permet de rayer une case d'un adversaire sur papier.</p></div></div></div></section>`;
-  refreshScores();if(live)hitTimer()}
+function rHit(){H.x=H.x||S.players.map(()=>0);
+  app.innerHTML=bar()+`<section class="band f-pink">${aura(['#0a0a0a','#fff'],4)}<div class="wrap" style="position:relative"><h2>Hitster Bingo</h2>
+  <p style="font-weight:600;max-width:52ch">Jouez avec votre jeu comme d'habitude. Ici, on compte juste les points : une case cochée = +${S.pts.hit}, une case rayée par un adversaire = −${S.pts.hit}, une ligne complète = +${S.pts.bingo}.</p></div></section>
+  <section class="band"><div class="wrap">${S.players.map((p,i)=>`<div class="plrow" data-pl="${i}" style="--c:${okCol(p.color)};padding:12px 14px"><span class="av">${pic(p)}</span>
+   <span class="nm">${esc(p.name)}<br><span class="small muted">${H.x[i]} case${H.x[i]>1?'s':''} cette partie · ${p.score.toLocaleString('fr-FR')} pts au total</span></span>
+   <button class="line" data-hx="${i},-1" aria-label="Retirer une case à ${esc(p.name)}">−1 case</button><button style="background:var(--pink)" data-hx="${i},1">+1 case</button><button style="background:var(--lime)" data-bingo="${i}">Bingo !</button></div>`).join('')}
+   <div class="row" style="margin-top:10px"><button class="line" data-act="undo" ${S.log.length?'':'disabled'}>Annuler le dernier</button><button class="line" data-act="hnew">Nouvelle partie</button></div>
+   <p class="note" style="margin-top:12px">« Nouvelle partie » remet à zéro le nombre de cases, pas les points. Les valeurs se changent dans Réglages.</p></div></section>`}
 function hitTimer(){clearInterval(hId);let last=-1;hId=setInterval(()=>{const el=$('#htm');if(!el||view!=='hitster'){clearInterval(hId);return}
   const left=Math.max(0,H.end-Date.now()),s=Math.ceil(left/1000);el.textContent=s+'s';el.style.color=s<=5?'#fff':'#0a0a0a';el.style.fontSize='44px';
   if(s!==last&&s<=5&&s>0)tick();if(left<=0&&last!==0){clearInterval(hId);buzz();el.textContent='Stylos en l\'air !';el.style.fontSize='26px'}last=s},100)}
@@ -708,7 +704,7 @@ function rSettings(){
 
 /* ---------- wrapped recap ---------- */
 function wrapped(){
-  const r=ranked(),cnt=g=>S.players.map((p,i)=>({...p,i,v:S.log.filter(l=>l.pid===i&&l.g===g).length})).sort((a,b)=>b.v-a.v);
+  const r=ranked(),cnt=g=>S.players.map((p,i)=>({...p,i,v:S.log.filter(l=>l.pid===i&&l.g===g&&l.pts>0).length})).sort((a,b)=>b.v-a.v);
   const tr=cnt('triv'),hi=cnt('hit'),bi=cnt('bingo'),tot=S.log.filter(l=>l.pts>0).reduce((a,l)=>a+l.pts,0);
   const lab=t=>`<p class="disp" style="font-size:22px">${t}</p>`,txt=t=>`<p style="font-weight:700;font-size:20px;max-width:34ch">${t}</p>`;
   const sl=[['f-red',lab('Noël '+new Date().getFullYear())+`<div class="big">La soirée<br>en récap</div>`+txt(`${S.log.length} moments de gloire. ${tot.toLocaleString('fr-FR')} points distribués. Voyons qui a fait quoi.`)]];
@@ -765,6 +761,7 @@ document.addEventListener('click',async e=>{
   if(d.side){H.side=d.side;H.cat=null;rHit();return}
   if(d.right!=null){const i=+d.right;H.right=H.right.includes(i)?H.right.filter(x=>x!==i):[...H.right,i];rHit();return}
   if(d.bingo!=null){const i=+d.bingo;if(await ask(`${S.players[i].name} a-t-il complété une ligne ?`)){award(i,S.pts.bingo,'Bingo Hitster','bingo');confetti(220);sleigh();rHit()}return}
+  if(d.hx){const [i,v]=d.hx.split(',').map(Number);H.x=H.x||S.players.map(()=>0);if(v<0&&!H.x[i])return;H.x[i]+=v;award(i,v*S.pts.hit,v>0?'Case Hitster':'Case rayée','hit',b);v>0?tone([784,988],.1,'sine',.08):buzz();rHit();return}
   if(d.q){const [i,v]=d.q.split(',').map(Number);Qn=($('#qn')?.value||'').trim();award(i,v,Qn||'Autre jeu','other',b);if(v>=1000){confetti();jingle()}else if(v>0)ding();rQuick();return}
   if(d.col){const [i,c]=d.col.split(',');S.players[+i].color=okCol(c);save();rPlayers();broadcast();return}
   if(d.nophoto!=null){delete S.players[+d.nophoto].photo;save();rPlayers();return}
@@ -790,6 +787,7 @@ document.addEventListener('click',async e=>{
    case 'brand':B.set=Math.random()*BSETS.length|0;B.shown=null;rBeat();break;
    case 'htimer':H.end=Date.now()+25000;ding();hitTimer();b.textContent='Relancer le chrono 25 s';break;
    case 'hscore':H.right.forEach(i=>award(i,S.pts.hit,'Chanson Hitster','hit'));ding();if(H.right.length===S.players.length)confetti(90);H.right=[];H.end=0;rHit();break;
+   case 'hnew':if(await ask('Commencer une nouvelle partie de Hitster ? Les points restent.')){H.x=S.players.map(()=>0);rHit()}break;
    case 'hnone':buzz();H.right=[];H.end=0;rHit();break;
    case 'nophotos':if(await ask('Supprimer toutes les photos des joueurs de cet appareil ?')){S.players.forEach(p=>delete p.photo);save();render()}break;
    case 'reset':if(await ask('Remettre tous les scores à zéro et effacer le récap ?')){S.players.forEach(p=>p.score=0);S.log=[];S.fast=null;save();render()}break;
