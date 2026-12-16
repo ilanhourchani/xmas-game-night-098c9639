@@ -647,7 +647,8 @@ function rBeat(){const st=BSETS[B.set],p=S.players[B.pid]||S.players[0];
    <div class="bwords">${st.w.map(([t,e])=>`<div><span>${e}</span><b>${esc(t)}</b></div>`).join('')}</div>
    <label class="row" style="margin:12px 0;font-weight:700;cursor:pointer"><input type="checkbox" id="blab" ${B.labels?'checked':''} style="width:22px;height:22px">Afficher les mots pendant le jeu (plus facile)</label>
    <div class="row">${B.run?'<button style="background:var(--red)" data-act="bstop">Arrêter</button>':'<button style="background:var(--lime)" data-act="bstart">C\'est parti !</button><button class="line" data-act="brand">Série au hasard</button>'}</div>
-   <p class="note" style="margin-top:10px">Montez le son : la musique donne le tempo. 4 temps pour se préparer, puis 8 cases par niveau.</p>`}</div></div></div></section>`;
+   <label style="display:block;margin-top:12px" class="small">Le son arrive en retard sur l'image ? (enceinte Bluetooth, télé)<select id="blat">${[0,100,200,300,400].map(v=>`<option value="${v}" ${(S.blat||0)===v?'selected':''}>${v?'Décaler les images de '+v+' ms':'Pas de décalage'}</option>`).join('')}</select></label>
+   <p class="note" style="margin-top:10px">Montez le son : chaque « toc » fort = une nouvelle image. 4 temps pour se préparer, puis 8 cases par niveau.</p>`}</div></div></div></section>`;
   refreshScores()}
 function bNoise(){const n=AC.createBuffer(1,AC.sampleRate*.1,AC.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return n}
 function startBeat(){
@@ -655,16 +656,16 @@ function startBeat(){
   const ev=[],grids=BLEVELS.map(bGrid),nodes=[];let t=bclock()+.35;
   const NB=AC?bNoise():null;let MS=null;if(AC){const cp=AC.createDynamicsCompressor();MS=AC.createGain();MS.gain.value=.7;MS.connect(cp);cp.connect(AC.destination)}let beatN=0;
   const CH=[[523.3,659.3,784],[493.9,587.3,784],[440,523.3,659.3],[440,523.3,698.5]],ROOT=[130.8,98,110,87.3],PAT=[0,1,2,1];
-  const kick=(t,acc)=>{if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(acc?170:140,t);o.frequency.exponentialRampToValueAtTime(42,t+.16);g.gain.setValueAtTime(acc?.9:.7,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g);g.connect(MS);o.start(t);o.stop(t+.25);nodes.push(o)};
+  const kick=(t,acc)=>{if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(acc?180:165,t);o.frequency.exponentialRampToValueAtTime(45,t+.16);g.gain.setValueAtTime(1,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g);g.connect(MS);o.start(t);o.stop(t+.25);nodes.push(o)};
   const hat=t=>{if(!AC)return;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;f.type='highpass';f.frequency.value=7000;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);s.connect(f);f.connect(g);g.connect(MS);s.start(t);s.stop(t+.06);nodes.push(s)};
   const note=(t,f,d,type,v)=>{if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(MS);o.start(t);o.stop(t+d+.02);nodes.push(o)};
   const nz=(t,freq,q,v,d)=>{if(!AC)return;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;f.type='bandpass';f.frequency.value=freq;f.Q.value=q;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f);f.connect(g);g.connect(MS);s.start(t);s.stop(t+d+.01);nodes.push(s)};
   const beat=(t,spb,acc)=>{const bar=(beatN>>2)%4,pos=beatN%4,c=CH[bar];
-    kick(t,acc);
-    if(pos===1||pos===3)nz(t,1600,.8,.5,.09);
-    nz(t,9000,2,.22,.06);nz(t+spb/2,9000,2,.14,.05);nz(t+spb*.75,9500,2,.08,.04);
-    note(t,ROOT[bar],spb*.45,'triangle',.28);note(t+spb/2,ROOT[bar]*2,spb*.4,'triangle',.2);
-    note(t,c[PAT[pos]]*2,spb*.6,'sine',.11);note(t+spb/2,c[(PAT[pos]+1)%3]*2,spb*.4,'sine',.07);
+    kick(t,acc);note(t,acc?1760:1320,.06,'sine',acc?.45:.35);nz(t,2600,1.5,.45,.035);
+    if(pos===1||pos===3)nz(t,1600,.8,.3,.08);
+    nz(t,9000,2,.2,.06);nz(t+spb/2,9000,2,.06,.04);
+    note(t,ROOT[bar],spb*.45,'triangle',.28);note(t+spb/2,ROOT[bar]*2,spb*.4,'triangle',.1);
+    note(t,c[PAT[pos]]*2,spb*.6,'sine',.11);note(t+spb/2,c[(PAT[pos]+1)%3]*2,spb*.4,'sine',.035);
     if(pos===0)c.forEach(f=>note(t,f,spb*1.8,'triangle',.05));
     beatN++};
   let spb=60/BLEVELS[0];
@@ -675,7 +676,7 @@ function startBeat(){
   ev.push({t,type:'end'});
   B.run={ev,grids,nodes,last:-1};B.done=false;B.shown=grids[0];rBeat();requestAnimationFrame(bLoop)}
 function bLoop(){const R=B.run;if(!R||view!=='beat')return stopBeat(true);
-  const now=bclock();let i=R.last;while(i+1<R.ev.length&&R.ev[i+1].t<=now)i++;
+  const now=bclock()-(AC?(AC.outputLatency||AC.baseLatency||0):0)-(S.blat||0)/1000;let i=R.last;while(i+1<R.ev.length&&R.ev[i+1].t<=now)i++;
   if(i!==R.last){R.last=i;const e=R.ev[i];
     if(e.type==='end'){B.run=null;B.done=true;B.shown=R.grids[R.grids.length-1];rBeat();confetti(120);return}
     const g=$('#bgrid'),m=$('#bmsg'),lv=$('#blvl'),bp=$('#bbpm');if(!g)return stopBeat(true);
@@ -797,7 +798,8 @@ document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='myqs'){S.myqs=t.value;save();const m=$('#mqn');if(m)m.textContent=myQs().length+' questions prêtes.'}
   if(t.id==='qn')Qn=t.value;
   if(t.id==='bset'){B.set=+t.value;B.shown=null;rBeat()}
-  if(t.id==='blab'){B.labels=t.checked}});
+  if(t.id==='blab'){B.labels=t.checked}
+  if(t.id==='blat'){S.blat=+t.value;save()}});
 document.addEventListener('change',async e=>{const t=e.target;if(t.type!=='file'||!t.files?.[0])return;
   try{const ph=await readPhoto(t.files[0]);
     if(t.dataset.photo!=null){S.players[+t.dataset.photo].photo=ph;save();rPlayers();broadcast()}
