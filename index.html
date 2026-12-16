@@ -175,8 +175,8 @@ if(!S||!S.players)S=structuredClone(DEF);
 S.players.forEach((p,i)=>{if(!PAL.some(x=>x[1]===p.color))p.color=DEF.players[i]?.color||'#ff2e4c'});
 S.pts=Object.assign({},DEF.pts,S.pts||{});
 const save=()=>{try{localStorage.setItem('xgn1',JSON.stringify(S))}catch(e){}};
-try{const pp=JSON.parse(localStorage.getItem('xgnP')||'{}');P.photo=pp.photo||null;P.name=pp.name||''}catch(e){}
-const saveP=()=>{try{localStorage.setItem('xgnP',JSON.stringify({photo:P.photo,name:P.name,pid:P.pid,code:P.code}))}catch(e){}};
+try{const pp=JSON.parse(localStorage.getItem('xgnP')||'{}');P.photo=pp.photo||null;P.name=pp.name||'';P.id=pp.id||null}catch(e){}
+const saveP=()=>{try{localStorage.setItem('xgnP',JSON.stringify({photo:P.photo,name:P.name,pid:P.pid,code:P.code,id:P.id}))}catch(e){}};
 
 const QS=[
 ["Which reindeer has a very shiny red nose?","Rudolph","Dasher","Comet","Blitzen"],
@@ -325,30 +325,42 @@ function onPlayerMsg(m,id){
     if(Object.keys(T.ans).length>=S.players.length)setTimeout(reveal,600)}}
 function dropPhone(id){for(const k in phones)if(phones[k]===id)delete phones[k];refreshScores();broadcast()}
 
-const PEER_URL='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+const MQTT_URL='https://cdn.jsdelivr.net/npm/mqtt@5.10.4/dist/mqtt.min.js';
 const QR_URL='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
 const loadJS=u=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=rej;document.head.appendChild(s)});
-const joinURL=()=>location.href.split('#')[0]+'#join-'+S.code;
-async function startHostP2P(){
-  try{await loadJS(PEER_URL)}catch(e){netStatus='Phones unavailable: the connection library did not load.';render();return}
-  if(!S.code){S.code=Math.random().toString(36).slice(2,7);save()}
-  const conns=new Set();
-  const open=()=>{const peer=new Peer('xgn26-'+S.code);
-    peer.on('open',()=>{netStatus='ready';net={kind:'p2p',send:g=>{for(const c of conns)if(c.open)c.send({t:'state',g})}};render();loadJS(QR_URL).then(drawQR).catch(()=>{})});
-    peer.on('connection',c=>{conns.add(c);c.on('open',()=>c.send({t:'state',g:hostState()}));c.on('data',d=>onPlayerMsg(d,c.peer));c.on('close',()=>{conns.delete(c);dropPhone(c.peer)})});
-    peer.on('error',e=>{if(e.type==='unavailable-id'){S.code=Math.random().toString(36).slice(2,7);save();peer.destroy();setTimeout(open,300)}
-      else if(['network','server-error','socket-error','socket-closed'].includes(e.type)){netStatus='Reconnecting the phone link…';setTimeout(()=>{try{peer.reconnect()}catch(_){}},3000)}});
-    peer.on('disconnected',()=>setTimeout(()=>{try{peer.reconnect()}catch(_){}},2000))};
-  open()}
-async function startPhoneP2P(code){
-  try{await loadJS(PEER_URL)}catch(e){netStatus='Could not load the connection library. Check the Wi-Fi and reload.';renderPhone();return}
-  const peer=new Peer();let conn=null;
-  const connect=()=>{conn=peer.connect('xgn26-'+code,{reliable:true});
-    conn.on('open',()=>{netStatus='ready';net={kind:'p2p',send:m=>conn&&conn.open&&conn.send(m)};if(P.pid!=null)sendMe();renderPhone()});
-    conn.on('data',d=>{if(d&&d.t==='state'&&d.g&&Array.isArray(d.g.names)){P.g=d.g;renderPhone()}});
-    conn.on('close',()=>{net=null;netStatus='Lost the host screen. Reconnecting…';renderPhone();setTimeout(connect,2500)})};
-  peer.on('open',connect);
-  peer.on('error',e=>{if(e.type==='peer-unavailable'){netStatus='Waiting for the host screen…';renderPhone();setTimeout(connect,3000)}})}
+/* Phones and the host talk through a public MQTT relay over secure websockets.
+   Every message is encrypted with a key that only exists in the QR link. */
+let BROKER='wss://broker.hivemq.com:8884/mqtt';try{BROKER=localStorage.getItem('xgnBroker')||BROKER}catch(_){}
+const rnd=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return Array.from(a,b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join('')};
+const joinURL=()=>location.href.split('#')[0]+'#join-'+S.code+'-'+S.key;
+let CK=null;
+async function mkKey(k){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('xgn26:'+k));CK=await crypto.subtle.importKey('raw',h,'AES-GCM',false,['encrypt','decrypt'])}
+async function seal(o){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},CK,new TextEncoder().encode(JSON.stringify(o))));const out=new Uint8Array(12+ct.length);out.set(iv);out.set(ct,12);return out}
+async function unseal(buf){try{const b=new Uint8Array(buf);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},CK,b.slice(12));return JSON.parse(new TextDecoder().decode(pt))}catch(_){return null}}
+const mq=()=>mqtt.connect(BROKER,{clientId:'xgn'+rnd(12),keepalive:30,reconnectPeriod:2000,connectTimeout:12000});
+async function startHostNet(){
+  try{await loadJS(MQTT_URL)}catch(e){netStatus='Phones unavailable: the connection library did not load. Check the internet and reload.';render();return}
+  if(!S.code||!S.key||S.code.length<6){S.code=rnd(6);S.key=rnd(10);save()}
+  await mkKey(S.key);
+  const T0='xgn26/'+S.code,c=mq(),seen={};let first=true;
+  c.on('connect',()=>{c.subscribe(T0+'/up');netStatus='ready';
+    net={kind:'p2p',send:async g=>{if(c.connected)c.publish(T0+'/down',await seal({t:'state',g}),{retain:true})}};
+    if(first){first=false;render();loadJS(QR_URL).then(drawQR).catch(()=>{})}else broadcast()});
+  c.on('message',async(t,buf)=>{const m=await unseal(buf);if(!m||typeof m.id!=='string')return;seen[m.id]=Date.now();
+    if(m.t==='hello'){broadcast();return}onPlayerMsg(m,m.id)});
+  c.on('offline',()=>{netStatus='Reconnecting the phone link…'});c.on('error',()=>{});
+  setInterval(()=>{const now=Date.now();for(const id in seen)if(now-seen[id]>35000){delete seen[id];dropPhone(id)}},5000)}
+async function startPhoneNet(code,key){
+  netStatus='Loading the game…';renderPhone();
+  try{await loadJS(MQTT_URL)}catch(e){netStatus='Could not load the game. Check the internet and reload.';renderPhone();return}
+  await mkKey(key);if(!P.id){P.id=rnd(10);saveP()}
+  netStatus='Finding the big screen…';renderPhone();
+  const T0='xgn26/'+code,c=mq();
+  const send=async m=>{if(c.connected)c.publish(T0+'/up',await seal({...m,id:P.id}))};
+  c.on('connect',()=>{c.subscribe(T0+'/down');net={kind:'p2p',send};netStatus='Waiting for the big screen…';send({t:'hello'});if(P.pid!=null)sendMe();renderPhone()});
+  c.on('message',async(t,buf)=>{const m=await unseal(buf);if(m&&m.t==='state'&&m.g&&Array.isArray(m.g.names)){P.g=m.g;renderPhone()}});
+  c.on('offline',()=>{netStatus='Lost connection. Reconnecting…';renderPhone()});c.on('error',()=>{});
+  setInterval(()=>{if(P.pid!=null&&!P.editing)send({t:'me',pid:P.pid,name:P.name||undefined})},10000)}
 function sendMe(){if(net&&P.pid!=null)net.send({t:'me',pid:P.pid,name:P.name||undefined,photo:P.photo||undefined})}
 function sendAns(){if(net&&P.pid!=null)net.send({t:'ans',pid:P.pid,qid:P.lastQid,a:P.a})}
 function drawQR(){document.querySelectorAll('.qrc').forEach(el=>{if(typeof qrcode!=='function')return;const q=qrcode(0,'M');q.addData(joinURL());q.make();el.innerHTML=q.createSvgTag({cellSize:5,margin:1,scalable:true})})}
@@ -583,11 +595,12 @@ document.addEventListener('change',async e=>{const t=e.target;if(t.type!=='file'
 
 /* ================= start ================= */
 function init(){
-  const jm=location.hash.match(/^#join-([a-z0-9]{3,12})$/);
+  const jm=location.hash.match(/^#join-([a-z0-9]{3,12})-([a-z0-9]{6,20})$/);
   if(jm){isPhone=true;P.code=jm[1];try{const pp=JSON.parse(localStorage.getItem('xgnP')||'{}');if(pp.code===P.code&&Number.isInteger(pp.pid))P.pid=pp.pid}catch(_){}
-    renderPhone();started=true;startPhoneP2P(P.code);return}
+    renderPhone();started=true;startPhoneNet(jm[1],jm[2]);return}
   render();started=true;
-  if(window.claude)setTimeout(startRoom,0);else startHostP2P()}
+  if(window.claude)setTimeout(startRoom,0);else startHostNet()}
+addEventListener('hashchange',()=>{if(/^#join-/.test(location.hash)&&!isPhone)location.reload()});
 init();
 }
 </script>
