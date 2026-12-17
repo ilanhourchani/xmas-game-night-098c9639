@@ -114,6 +114,8 @@ select option{color:#000}
 .wkb button.wide{flex:1.6;font-size:16px}.wkb button.s2{background:var(--lime);color:#000}.wkb button.s1{background:var(--gold);color:#000}.wkb button.s0{background:#2a2a2a;color:#777}
 .wword{display:flex;gap:10px;justify-content:center;margin:18px 0 6px}.wword i{width:clamp(56px,9vw,100px);height:clamp(56px,9vw,100px);border-radius:16px;background:var(--card);border:3px solid #ffffff33;display:grid;place-items:center;font-style:normal;font-family:Unbounded;font-weight:900;font-size:clamp(30px,5vw,58px)}
 .wword.open i{background:var(--lime);color:#000;border-color:var(--lime);animation:flip .6s ease-out both}
+.ogtab{display:inline-flex;border-radius:99px;background:#ffffff66;overflow:hidden}.ogtab button{background:transparent;color:#000;min-height:40px;padding:4px 14px;border-radius:0;font-weight:800}.ogtab .x{padding:4px 12px;border-left:1px solid #0002}.ogtab.on{background:#0a0a0a}.ogtab.on button{color:#fff}
+.ogn{width:80px;min-height:44px}.ogt{width:100%;border-collapse:collapse;margin-top:10px;font-variant-numeric:tabular-nums}.ogt th,.ogt td{text-align:right;padding:8px 10px;border-bottom:1px solid #ffffff1a;white-space:nowrap}.ogt th:first-child,.ogt td:first-child{text-align:left}.ogt th{color:var(--mut);font-size:14px}
 .sndhint{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:70;background:var(--gold);color:#000;font-weight:900;font-size:20px;border-radius:99px;padding:14px 26px;box-shadow:0 8px 30px #0008}
 .ft.roll{border-color:#fff;animation:shk .09s linear infinite}.ft.roll.top{border-color:var(--gold);box-shadow:0 0 0 6px #ffc42e55,0 0 40px #ffc42e;animation:shk .06s linear infinite}
 @keyframes shk{25%{transform:translate(2px,-1px)}75%{transform:translate(-2px,1px)}}
@@ -547,7 +549,7 @@ function readPhoto(file){return new Promise((res,rej)=>{const img=new Image(),u=
 
 /* ================= scoring ================= */
 function award(pid,pts,why,g,el){
-  if(!pts||!S.players[pid])return;if(PR){floatPts(el||document.querySelector(`[data-pl="${pid}"]`),(pts>0?'+':'')+pts+' (essai)');return}S.players[pid].score+=pts;S.log.unshift({pid,pts,why,g,t:Date.now()});S.log=S.log.slice(0,400);save();
+  if(!pts||!S.players[pid])return;if(PR){floatPts(el||document.querySelector(`[data-pl="${pid}"]`),(pts>0?'+':'')+pts+' (essai)');return}S.players[pid].score+=pts;S.log.unshift({pid,pts,why,g,t:Date.now()});S.log=S.log.slice(0,3000);save();
   floatPts(el||document.querySelector(`[data-pl="${pid}"]`),(pts>0?'+':'')+pts);refreshScores();broadcast()}
 function undo(){const l=S.log.shift();if(!l)return;S.players[l.pid].score-=l.pts;if(l.g==='hit'&&H.x)H.x[l.pid]=Math.max(0,H.x[l.pid]-Math.sign(l.pts));save();render()}
 const ranked=()=>S.players.map((p,i)=>({...p,i})).sort((a,b)=>b.score-a.score);
@@ -661,7 +663,7 @@ function rHome(){const total=S.players.reduce((a,p)=>a+p.score,0);
   <section class="band" style="padding-top:0"><div class="wrap"><h2 style="margin-bottom:16px">Choisissez un jeu</h2><div class="games">
    <button class="game f-lime" data-go="trivia"><h3>Quiz</h3><p>Des manches de quiz sur le grand écran. Répondez sur votre téléphone : plus vous êtes rapide, plus vous marquez.</p><span class="go">Jouer →</span></button>
    <button class="game f-pink" data-go="hitster"><h3>Hitster Bingo</h3><p>Jouez avec votre jeu, comptez les cases et les bingos ici.</p><span class="go">Jouer →</span></button>
-   <button class="game f-ice" data-go="quick"><h3>Autre jeu</h3><p>Mimes, Pictionary, cartes. Jouez à table, comptez les points ici.</p><span class="go">Compter →</span></button>
+   <button class="game f-ice" data-go="quick"><h3>Jeux à table</h3><p>Mimes, Pictionary, belote… Ajoutez autant de jeux que vous voulez, chacun avec ses points.</p><span class="go">Compter →</span></button>
    <button class="game f-violet" data-go="beat"><h3>Dis-le en rythme</h3><p>Une grille d'images, un beat qui accélère et des mots qui se ressemblent. Ne vous emmêlez pas !</p><span class="go">Jouer →</span></button>
    <button class="game f-gold" data-go="feud"><h3>Le grand sondage</h3><p>Six réponses cachées. Devinez ce que tout le monde a répondu, chacun sur son téléphone.</p><span class="go">Jouer →</span></button>
    <button class="game f-ice" data-go="word"><h3>Le mot mystère</h3><p>Un mot de 5 lettres, 6 essais, tout le monde en même temps. Le plus rapide gagne le plus.</p><span class="go">Jouer →</span></button>
@@ -1269,12 +1271,23 @@ function bLoop(){const R=B.run;if(!R||view!=='beat')return stopBeat(true);
 function stopBeat(silent){const R=B.run;if(R){for(const n of R.nodes)try{n.stop()}catch(_){}}B.run=null;if(!silent&&view==='beat')rBeat()}
 
 /* ---------- quick ---------- */
-function rQuick(){
-  app.innerHTML=bar()+`<section class="band f-ice">${aura(['#0a0a0a','#fff'],5)}<div class="wrap" style="position:relative"><h2>Compter les points</h2><p style="font-weight:600">Jouez à table, ajoutez les points ici.</p>
-  <label style="display:block;max-width:420px;font-weight:800">Nom du jeu<input id="qn" value="${esc(Qn)}" placeholder="Mimes" style="background:#ffffff80;color:#000;border-color:#0003"></label></div></section>
-  <section class="band"><div class="wrap">${S.players.map((p,i)=>`<div class="plrow" data-pl="${i}" style="--c:${okCol(p.color)}"><span class="av">${pic(p)}</span><span class="nm">${esc(p.name)} <span class="pill" style="background:${okCol(p.color)};color:#000">${p.score.toLocaleString('fr-FR')}</span></span>
-   ${[-100,50,100,250,500].map(v=>`<button class="${v<0?'line':''}" data-q="${i},${v}">${v>0?'+':''}${v}</button>`).join('')}<button style="background:var(--ice)" data-q="${i},1000">Manche gagnée +1000</button></div>`).join('')}
-  <div class="row" style="margin-top:10px"><button class="line" data-act="undo" ${S.log.length?'':'disabled'}>Annuler le dernier</button></div></div></section>`}
+/* table games played in real life: several named games, each with its own running score.
+   Points live in S.log (g:'other', why:game name), so totals per game and undo come for free. */
+function ogList(){if(!Array.isArray(S.og)){S.og=[...new Set(S.log.filter(l=>l.g==='other').map(l=>l.why))].reverse();save()}return S.og}
+const ogPts=(name,pid)=>S.log.filter(l=>l.g==='other'&&l.why===name&&l.pid===pid).reduce((a,l)=>a+l.pts,0);
+function rQuick(){const games=ogList();if(!games.includes(Qn))Qn=games[games.length-1]||'';
+  const nf=n=>n.toLocaleString('fr-FR');
+  app.innerHTML=bar()+`<section class="band f-ice">${aura(['#0a0a0a','#fff'],5)}<div class="wrap" style="position:relative"><h2>Jeux à table</h2><p style="font-weight:600;max-width:52ch">Ajoutez chaque jeu que vous jouez en vrai (mimes, Pictionary, belote…). Chaque jeu garde ses propres points, et tout s'additionne au classement de la soirée.</p>
+  <div class="row" style="max-width:560px;margin-top:10px"><input id="ognew" placeholder="Nom du jeu, par ex. Mimes" maxlength="30" style="flex:1;background:#ffffff80;color:#000;border-color:#0003"><button class="dark" data-act="ogadd">Ajouter le jeu</button></div>
+  ${games.length?`<div class="row" style="margin-top:14px">${games.map(g=>`<span class="ogtab ${g===Qn?'on':''}"><button data-og="${esc(g)}">${esc(g)}</button><button class="x" data-ogdel="${esc(g)}" aria-label="Supprimer ${esc(g)}">×</button></span>`).join('')}</div>`:''}</div></section>
+  <section class="band"><div class="wrap">${!games.length?'<div class="panel"><h3>Aucun jeu pour l\'instant</h3><p class="muted">Tapez le nom d\'un jeu ci-dessus et touchez « Ajouter le jeu ».</p></div>':`
+   <h3 style="margin-bottom:12px">Points pour : <span style="color:var(--ice)">${esc(Qn)}</span></h3>
+   ${S.players.map((p,i)=>`<div class="plrow" data-pl="${i}" style="--c:${okCol(p.color)}"><span class="av">${pic(p)}</span><span class="nm">${esc(p.name)} <span class="pill" style="background:${okCol(p.color)};color:#000">${nf(ogPts(Qn,i))}</span></span>
+    ${[-100,50,100,250,500].map(v=>`<button class="${v<0?'line':''}" data-q="${i},${v}">${v>0?'+':''}${v}</button>`).join('')}<input type="number" class="ogn" data-ogn="${i}" placeholder="±" step="10" aria-label="Autre nombre de points pour ${esc(p.name)}"><button class="line" data-ogok="${i}">OK</button><button style="background:var(--ice)" data-q="${i},1000">Gagné +1000</button></div>`).join('')}
+   <div class="row" style="margin-top:10px"><button class="line" data-act="undo" ${S.log.length?'':'disabled'}>Annuler le dernier</button></div>
+   <div class="panel" style="margin-top:22px;overflow-x:auto"><h3>Tableau de tous les jeux</h3><table class="ogt"><thead><tr><th>Joueur</th>${games.map(g=>`<th>${esc(g)}</th>`).join('')}<th>Jeux à table</th><th>Soirée</th></tr></thead>
+   <tbody>${ranked().map(p=>{const i=p.i;const per=games.map(g=>ogPts(g,i)),sum=per.reduce((a,b)=>a+b,0);return `<tr><td><b style="color:${okCol(p.color)}">${esc(p.name)}</b></td>${per.map(v=>`<td>${nf(v)}</td>`).join('')}<td><b>${nf(sum)}</b></td><td><b>${nf(p.score)}</b></td></tr>`}).join('')}</tbody></table>
+   <p class="note">« Soirée » compte tous les jeux de la soirée, y compris le quiz, le sondage, etc.</p></div>`}</div></section>`}
 
 /* ---------- settings ---------- */
 function rSettings(){
@@ -1358,7 +1371,11 @@ document.addEventListener('click',async e=>{
   if(d.right!=null){const i=+d.right;H.right=H.right.includes(i)?H.right.filter(x=>x!==i):[...H.right,i];rHit();return}
   if(d.bingo!=null){const i=+d.bingo;if(await ask(`${S.players[i].name} a-t-il complété une ligne ?`)){award(i,S.pts.bingo,'Bingo Hitster','bingo');confetti(220);sleigh();rHit()}return}
   if(d.hx){const [i,v]=d.hx.split(',').map(Number);H.x=H.x||S.players.map(()=>0);if(v<0&&!H.x[i])return;H.x[i]+=v;award(i,v*S.pts.hit,v>0?'Case Hitster':'Case rayée','hit',b);v>0?tone([784,988],.1,'sine',.08):buzz();rHit();return}
-  if(d.q){const [i,v]=d.q.split(',').map(Number);Qn=($('#qn')?.value||'').trim();award(i,v,Qn||'Autre jeu','other',b);if(v>=1000){confetti();jingle()}else if(v>0)ding();rQuick();return}
+  if(d.og!=null){Qn=d.og;rQuick();return}
+  if(d.ogdel!=null){const g=d.ogdel,n=S.log.filter(l=>l.g==='other'&&l.why===g).length;if(!await ask(`Supprimer le jeu « ${g} » ?${n?' Ses points seront retirés du classement.':''}`))return;
+    S.log.forEach(l=>{if(l.g==='other'&&l.why===g&&S.players[l.pid])S.players[l.pid].score-=l.pts});S.log=S.log.filter(l=>!(l.g==='other'&&l.why===g));S.og=ogList().filter(x=>x!==g);if(Qn===g)Qn='';save();rQuick();broadcast();return}
+  if(d.ogok!=null){const i=+d.ogok,el=document.querySelector(`[data-ogn="${i}"]`),v=Math.round(+el?.value||0);if(!v||!Qn)return;award(i,v,Qn,'other',b);v>0?ding():buzz();rQuick();return}
+  if(d.q){const [i,v]=d.q.split(',').map(Number);if(!Qn)return;award(i,v,Qn,'other',b);if(v>=1000){confetti();jingle()}else if(v>0)ding();rQuick();return}
   if(d.rmpl!=null){const k=+d.rmpl,p=S.players[k];if(!p||S.players.length<=2)return;
     if(!await ask(`Retirer ${p.name} de la soirée ?${p.score?` Ses ${p.score.toLocaleString('fr-FR')} points seront effacés.`:''}${inGame()?' La partie en cours sera arrêtée.':''}`))return;removePlayer(k);return}
   if(d.col){const [i,c]=d.col.split(',');S.players[+i].color=okCol(c);save();rPlayers();broadcast();return}
@@ -1379,6 +1396,7 @@ document.addEventListener('click',async e=>{
    case 'tquit':if(await ask('Terminer ce quiz ? Les points déjà marqués restent.')){clearInterval(timerId);T.phase='end';render()}break;
    case 'tagain':T={phase:'setup'};render();break;
    case 'spin':spin();break;
+   case 'ogadd':{const n=($('#ognew')?.value||'').trim().slice(0,30);if(!n)break;const L=ogList();if(!L.includes(n))L.push(n);Qn=n;save();rQuick();ding();break}
    case 'addpl':if(inGame()&&!await ask('Ajouter un joueur arrête la partie en cours. Continuer ?'))break;addPlayer();break;
    case 'fstart':fRounds=+$('#frn').value;fSecs=+$('#fsec').value;fFinal=$('#ffin').checked;fThinkOn=$('#fmus').checked;startFeud();break;
    case 'fclose':fClose();break;
@@ -1410,10 +1428,10 @@ document.addEventListener('click',async e=>{
    case 'hnone':buzz();H.right=[];H.end=0;rHit();break;
    case 'nophotos':if(await ask('Supprimer toutes les photos des joueurs de cet appareil ?')){S.players.forEach(p=>delete p.photo);save();render()}break;
    case 'reset':if(await ask('Commencer une nouvelle soirée ? Tous les scores et le récap repartent à zéro. Les joueurs et leurs photos restent.')){leavePractice();resetGames();S.players.forEach(p=>p.score=0);S.log=[];S.fast=null;save();render();confetti(80)}break;
-   case 'wipe':if(await ask('Tout effacer ? Joueurs, photos, scores et récap seront supprimés de cet appareil, et un nouveau QR code sera créé.')){const keep={sound:S.sound,myqs:S.myqs,pts:S.pts,blat:S.blat,fu:S.fu,wu:S.wu};
+   case 'wipe':if(await ask('Tout effacer ? Joueurs, photos, scores et récap seront supprimés de cet appareil, et un nouveau QR code sera créé.')){const keep={og:[],sound:S.sound,myqs:S.myqs,pts:S.pts,blat:S.blat,fu:S.fu,wu:S.wu};
      try{localStorage.setItem('xgn1',JSON.stringify({...structuredClone(DEF),...keep,code:null,key:null}))}catch(_){}location.reload()}break;
   }});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fin'){e.preventDefault();fSend()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fin'){e.preventDefault();fSend()}if(e.key==='Enter'&&e.target.id==='ognew'){e.preventDefault();$('[data-act=ogadd]')?.click()}if(e.key==='Enter'&&e.target.dataset?.ogn!=null){e.preventDefault();document.querySelector(`[data-ogok="${e.target.dataset.ogn}"]`)?.click()}});
 document.addEventListener('input',e=>{const t=e.target;
   if(t.dataset.name!=null){S.players[+t.dataset.name].name=t.value.trim()||('Joueur '+(+t.dataset.name+1));save();broadcast()}
   if(t.dataset.pts){S.pts[t.dataset.pts]=Math.round(+t.value||0);save()}
