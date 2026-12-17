@@ -657,7 +657,7 @@ function joinBox(){
 function rHome(){const total=S.players.reduce((a,p)=>a+p.score,0);
   app.innerHTML=bar()+`<section class="band f-red">${aura(['#0a0a0a','#fff','#c6f432'])}<div class="wrap hero"><div><h1>Xmas<br>Game Night</h1><p>${S.players.length} joueurs. Une pile de jeux. Un seul tableau des scores pour savoir qui règne sur Noël ${new Date().getFullYear()}.</p>
   <div class="row"><button class="dark" data-act="wrapped">Lancer le récap de la soirée</button><button class="line" data-act="sleigh">Envoyer le traîneau</button></div></div>${joinBox()}</div></section>
-  <section class="band"><div class="wrap"><div class="row" style="justify-content:space-between;margin-bottom:16px"><h2>Le classement</h2><div class="row"><span class="pill" style="background:#fff;color:#000">${total.toLocaleString('fr-FR')} points pour l'instant</span><button class="line" data-go="players">Ajouter ou retirer un joueur</button></div></div><div data-cards></div></div></section>
+  <section class="band"><div class="wrap"><div class="row" style="justify-content:space-between;margin-bottom:16px"><h2>Le classement</h2><div class="row"><span class="pill" style="background:#fff;color:#000">${total.toLocaleString('fr-FR')} points pour l'instant</span><button class="line" data-go="players">Ajouter ou retirer un joueur</button><button class="line" data-act="reset">Nouvelle soirée</button></div></div><div data-cards></div></div></section>
   <section class="band" style="padding-top:0"><div class="wrap"><h2 style="margin-bottom:16px">Choisissez un jeu</h2><div class="games">
    <button class="game f-lime" data-go="trivia"><h3>Quiz</h3><p>Des manches de quiz sur le grand écran. Répondez sur votre téléphone : plus vous êtes rapide, plus vous marquez.</p><span class="go">Jouer →</span></button>
    <button class="game f-pink" data-go="hitster"><h3>Hitster Bingo</h3><p>Jouez avec votre jeu, comptez les cases et les bingos ici.</p><span class="go">Jouer →</span></button>
@@ -1280,7 +1280,8 @@ function rQuick(){
 function rSettings(){
   app.innerHTML=bar()+`<section class="band"><div class="wrap two"><div class="panel"><h3>Points</h3><div class="row" style="margin-top:12px">
   ${[['triv','Bonne réponse au quiz'],['trivBonus','Bonus rapidité max (quiz)'],['hit','Bonne réponse Hitster'],['bingo','Bingo Hitster'],['beat','Rythme : par niveau'],['beatPerfect','Rythme : bonus parfait'],['feud','Sondage : points ×'],['feudTop','Sondage : bonus réponse n°1'],['word','Mot mystère : mot trouvé'],['wordTry','Mot mystère : par essai économisé'],['wordSpeed','Mot mystère : bonus rapidité max']].map(([k,l])=>`<label style="flex:1;min-width:150px" class="small">${l}<input type="number" step="50" data-pts="${k}" value="${S.pts[k]}"></label>`).join('')}</div>
-  <h3 style="margin-top:24px">Nouvelle soirée</h3><p class="muted small">Remet les scores et le récap à zéro. Les joueurs et les photos restent.</p><button style="background:var(--red)" data-act="reset">Remettre les scores à zéro</button>
+  <h3 style="margin-top:24px">Nouvelle soirée</h3><p class="muted small">« Garder les joueurs » remet tous les scores et le récap à zéro, les noms et les photos restent. « Tout effacer » repart de zéro : 4 joueurs vierges, sans photos, et un nouveau QR code (les anciens liens ne marchent plus).</p>
+  <div class="row"><button style="background:var(--red)" data-act="reset">Nouvelle soirée, garder les joueurs</button><button class="line" data-act="wipe">Tout effacer</button></div>
   <h3 style="margin-top:24px">Photos</h3><p class="muted small">Les photos restent uniquement sur cet appareil et ne sont jamais envoyées en ligne.</p><button class="line" data-act="nophotos" ${S.players.some(p=>p.photo)?'':'disabled'}>Supprimer toutes les photos</button></div>
   <div class="panel"><h3>Vos propres questions</h3><p class="muted small">Une par ligne : question | bonne réponse | fausse | fausse | fausse.</p>
   <textarea id="myqs" rows="9" placeholder="Qui a brûlé la dinde en 2019 ? | Tonton Gérard | Mamie | Le chien | Personne">${esc(S.myqs)}</textarea><p class="note" id="mqn">${myQs().length} questions prêtes.</p></div></div></section>`}
@@ -1408,7 +1409,9 @@ document.addEventListener('click',async e=>{
    case 'hnew':if(await ask('Commencer une nouvelle partie de Hitster ? Les points restent.')){H.x=S.players.map(()=>0);rHit()}break;
    case 'hnone':buzz();H.right=[];H.end=0;rHit();break;
    case 'nophotos':if(await ask('Supprimer toutes les photos des joueurs de cet appareil ?')){S.players.forEach(p=>delete p.photo);save();render()}break;
-   case 'reset':if(await ask('Remettre tous les scores à zéro et effacer le récap ?')){S.players.forEach(p=>p.score=0);S.log=[];S.fast=null;save();render()}break;
+   case 'reset':if(await ask('Commencer une nouvelle soirée ? Tous les scores et le récap repartent à zéro. Les joueurs et leurs photos restent.')){leavePractice();resetGames();S.players.forEach(p=>p.score=0);S.log=[];S.fast=null;save();render();confetti(80)}break;
+   case 'wipe':if(await ask('Tout effacer ? Joueurs, photos, scores et récap seront supprimés de cet appareil, et un nouveau QR code sera créé.')){const keep={sound:S.sound,myqs:S.myqs,pts:S.pts,blat:S.blat,fu:S.fu,wu:S.wu};
+     try{localStorage.setItem('xgn1',JSON.stringify({...structuredClone(DEF),...keep,code:null,key:null}))}catch(_){}location.reload()}break;
   }});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fin'){e.preventDefault();fSend()}});
 document.addEventListener('input',e=>{const t=e.target;
