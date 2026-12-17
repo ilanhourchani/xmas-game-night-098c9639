@@ -101,6 +101,7 @@ select option{color:#000}
 .ft .lb{flex:1;line-height:1.1}.ft .pv{font-family:Unbounded;font-weight:900;font-size:clamp(22px,2.6vw,32px)}
 .ft .fw{display:flex}.ft .fw .av{width:40px;height:40px;border-radius:50%;overflow:hidden;background:var(--c);border:3px solid #000;margin-left:-8px}.ft .fw .av img,.ft .fw .av svg{width:100%;height:100%;object-fit:cover}
 .ft.open{background:var(--gold);color:#000;border-color:var(--gold);animation:flip .55s ease-out}.ft.open .n{background:#000;color:var(--gold)}
+.addpl{border:3px dashed #ffffff55;background:transparent;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:260px;font-size:18px;cursor:pointer}.addpl .plus{font-family:Unbounded;font-weight:900;font-size:72px;line-height:1}
 .sndhint{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:70;background:var(--gold);color:#000;font-weight:900;font-size:20px;border-radius:99px;padding:14px 26px;box-shadow:0 8px 30px #0008}
 .ft.roll{border-color:#fff;animation:shk .09s linear infinite}.ft.roll.top{border-color:var(--gold);box-shadow:0 0 0 6px #ffc42e55,0 0 40px #ffc42e;animation:shk .06s linear infinite}
 @keyframes shk{25%{transform:translate(2px,-1px)}75%{transform:translate(-2px,1px)}}
@@ -551,7 +552,7 @@ function refreshScores(){document.querySelectorAll('[data-cards]').forEach(b=>b.
 const phones={};
 const phoneOn=i=>!!phones[i];
 function hostState(){
-  const g={ph:'idle',names:S.players.map(p=>p.name.slice(0,24)),cols:S.players.map(p=>okCol(p.color)),sc:S.players.map(p=>p.score),taken:Object.keys(phones).map(Number)};
+  const g={ph:'idle',pv:S.pv||0,names:S.players.map(p=>p.name.slice(0,24)),cols:S.players.map(p=>okCol(p.color)),sc:S.players.map(p=>p.score),taken:Object.keys(phones).map(Number)};
   if(view==='trivia'&&T.phase&&T.phase!=='setup'&&T.phase!=='end'){const q=T.qs[T.i];
     g.ph=T.phase;g.qid=T.qid;g.n=T.i+1;g.of=T.qs.length;
     if(T.phase==='q'){g.opts=q.opts.map(o=>o.slice(0,80));g.q=q.q.slice(0,200)}
@@ -561,7 +562,7 @@ function hostState(){
   return g}
 function broadcast(){if(isPhone||!net)return;clearTimeout(bcT);bcT=setTimeout(()=>{try{net.send(hostState())}catch(_){}},30)}
 function onPlayerMsg(m,id){
-  if(!m||typeof m!=='object')return;const pid=m.pid;if(!Number.isInteger(pid)||pid<0||pid>=S.players.length)return;
+  if(!m||typeof m!=='object')return;const pid=m.pid;if(m.pv!=null&&m.pv!==(S.pv||0))return;if(!Number.isInteger(pid)||pid<0||pid>=S.players.length)return;
   if(m.t==='me'){let ch=false;const p=S.players[pid];
     if(typeof m.name==='string'&&m.name.trim()&&m.name.trim().slice(0,24)!==p.name){p.name=m.name.trim().slice(0,24);ch=true}
     if(okPhoto(m.photo)&&m.photo!==p.photo){p.photo=m.photo;ch=true}
@@ -605,7 +606,7 @@ async function startPhoneNet(code,key){
   await mkKey(key);if(!P.id){P.id=rnd(10);saveP()}
   netStatus='Recherche du grand écran…';renderPhone();
   const T0='xgn26/'+code,c=mq();
-  const send=async m=>{if(c.connected)c.publish(T0+'/up',await seal({...m,id:P.id}))};
+  const send=async m=>{if(c.connected)c.publish(T0+'/up',await seal({...m,id:P.id,pv:P.pv}))};
   c.on('connect',()=>{c.subscribe(T0+'/down');net={kind:'p2p',send};netStatus='En attente du grand écran…';send({t:'hello'});if(P.pid!=null)sendMe();renderPhone()});
   c.on('message',async(t,buf)=>{const m=await unseal(buf);if(m&&m.t==='state'&&m.g&&Array.isArray(m.g.names)){P.g=m.g;renderPhone()}});
   c.on('offline',()=>{netStatus='Connexion perdue. Reconnexion…';renderPhone()});c.on('error',()=>{});
@@ -642,7 +643,7 @@ function joinBox(){
 function rHome(){const total=S.players.reduce((a,p)=>a+p.score,0);
   app.innerHTML=bar()+`<section class="band f-red">${aura(['#0a0a0a','#fff','#c6f432'])}<div class="wrap hero"><div><h1>Xmas<br>Game Night</h1><p>${S.players.length} joueurs. Une pile de jeux. Un seul tableau des scores pour savoir qui règne sur Noël ${new Date().getFullYear()}.</p>
   <div class="row"><button class="dark" data-act="wrapped">Lancer le récap de la soirée</button><button class="line" data-act="sleigh">Envoyer le traîneau</button></div></div>${joinBox()}</div></section>
-  <section class="band"><div class="wrap"><div class="row" style="justify-content:space-between;margin-bottom:16px"><h2>Le classement</h2><span class="pill" style="background:#fff;color:#000">${total.toLocaleString('fr-FR')} points pour l'instant</span></div><div data-cards></div></div></section>
+  <section class="band"><div class="wrap"><div class="row" style="justify-content:space-between;margin-bottom:16px"><h2>Le classement</h2><div class="row"><span class="pill" style="background:#fff;color:#000">${total.toLocaleString('fr-FR')} points pour l'instant</span><button class="line" data-go="players">Ajouter ou retirer un joueur</button></div></div><div data-cards></div></div></section>
   <section class="band" style="padding-top:0"><div class="wrap"><h2 style="margin-bottom:16px">Choisissez un jeu</h2><div class="games">
    <button class="game f-lime" data-go="trivia"><h3>Quiz</h3><p>Des manches de quiz sur le grand écran. Répondez sur votre téléphone : plus vous êtes rapide, plus vous marquez.</p><span class="go">Jouer →</span></button>
    <button class="game f-pink" data-go="hitster"><h3>Hitster Bingo</h3><p>Jouez avec votre jeu, comptez les cases et les bingos ici.</p><span class="go">Jouer →</span></button>
@@ -656,11 +657,27 @@ function rHome(){const total=S.players.reduce((a,p)=>a+p.score,0);
 
 function rPlayers(){
   app.innerHTML=bar()+`<section class="band f-gold">${aura(['#0a0a0a','#fff'],2)}<div class="wrap" style="position:relative"><h2>Qui joue ?</h2><p style="font-weight:600;max-width:50ch">Prenez une photo et choisissez un nom pour chaque joueur. Ceux qui rejoignent depuis leur téléphone peuvent le faire eux-mêmes.</p>
-  <div class="row" style="align-items:center;margin-top:10px"><b>Nombre de joueurs</b>${[2,3,4,5,6].map(n=>`<button class="${S.players.length===n?'dark':'line'}" data-np="${n}" style="min-width:56px">${n}</button>`).join('')}</div></div></section>
+  <p style="font-weight:800;margin-top:8px">${S.players.length} joueurs. Ajoutez ou retirez quelqu'un à tout moment de la soirée (de 2 à 8).</p></div></div></section>
   <section class="band"><div class="wrap"><div class="prof">${S.players.map((p,i)=>`<div class="pc" style="--c:${okCol(p.color)}"><div class="ph">${pic(p)}<label class="cam">${p.photo?'Reprendre':'Prendre une photo'}<input type="file" accept="image/*" capture="user" data-photo="${i}"></label></div>
    <div class="bd"><input type="text" data-name="${i}" value="${esc(p.name)}" maxlength="24" aria-label="Nom du joueur ${i+1}"><div class="dots">${PAL.map(([n,c])=>`<button data-col="${i},${c}" aria-label="${n}" class="${p.color===c?'on':''}" style="background:${c}"></button>`).join('')}</div>
-   ${p.photo?`<button class="line" data-nophoto="${i}" style="margin-top:8px;min-height:38px;padding:4px 14px;font-size:14px">Supprimer la photo</button>`:''}</div></div>`).join('')}</div>
+   <div class="row" style="margin-top:8px;gap:6px">${p.photo?`<button class="line" data-nophoto="${i}" style="min-height:38px;padding:4px 14px;font-size:14px">Supprimer la photo</button>`:''}${S.players.length>2?`<button class="line" data-rmpl="${i}" style="min-height:38px;padding:4px 14px;font-size:14px">Retirer</button>`:''}</div></div></div>`).join('')}
+   ${S.players.length<8?`<button class="pc addpl" data-act="addpl"><span class="plus">+</span><b>Ajouter un joueur</b></button>`:''}</div>
    <div class="row" style="margin-top:20px">${joinBox()}</div></div></section>`;drawQR()}
+
+/* ---------- adding / removing players ----------
+   Any game in progress stops (its arrays are sized for the old count). Points already won stay.
+   S.pv changes each time so phones can find their player again by name. */
+const inGame=()=>(T.phase&&!['setup','end'].includes(T.phase))||(F.phase&&!['setup','end'].includes(F.phase))||!!B.run;
+function resetGames(){clearInterval(timerId);clearInterval(fTimer);clearTimeout(fRevT);clearTimeout(fVoteT);if(typeof fMusicStop==='function')fMusicStop();if(B.run)stopBeat(true);
+  T={phase:null};F={phase:null};H.x=null;B.pid=0;B.done=false;S.pv=(S.pv||0)+1}
+function addPlayer(){if(S.players.length>=8)return;const i=S.players.length,used=S.players.map(p=>p.color);
+  let n=i+1;while(S.players.some(p=>p.name==='Joueur '+n))n++;S.players.push({name:'Joueur '+n,color:(PAL.find(x=>!used.includes(x[1]))||PAL[i%PAL.length])[1],score:0});resetGames();save();rPlayers();broadcast();ding();
+  setTimeout(()=>{const el=document.querySelector(`[data-name="${i}"]`);if(el){el.focus();el.select()}},50)}
+function removePlayer(k){S.players.splice(k,1);
+  const ph={...phones};for(const key in phones)delete phones[key];for(const key in ph){const n=+key;if(n<k)phones[n]=ph[key];else if(n>k)phones[n-1]=ph[key]}
+  S.log=S.log.filter(l=>l.pid!==k).map(l=>l.pid>k?{...l,pid:l.pid-1}:l);
+  if(S.fast){if(S.fast.pid===k)S.fast=null;else if(S.fast.pid>k)S.fast.pid--}
+  resetGames();save();rPlayers();broadcast()}
 
 /* ---------- trivia ---------- */
 function myQs(){return (S.myqs||'').split('\n').map(l=>l.split('|').map(s=>s.trim())).filter(a=>a.length>=5&&a.slice(0,5).every(Boolean)).map(a=>['Perso',...a.slice(0,5)])}
@@ -1179,6 +1196,9 @@ function wrapped(){
 
 /* ---------- phone ---------- */
 function renderPhone(){
+  if(P.g&&P.g.pv!=null){const g0=P.g;
+    if(P.pv!=null&&P.pv!==g0.pv&&P.pid!=null){const j=P.myN?g0.names.indexOf(P.myN):-1;P.pid=j>=0?j:null;P.pv=g0.pv;saveP();if(P.pid!=null)sendMe()}
+    P.pv=g0.pv;if(P.pid!=null&&g0.names[P.pid]!=null)P.myN=g0.names[P.pid]}
   const g=P.g,me=P.pid!=null&&g&&g.names[P.pid]!=null;
   const col=me?okCol(g.cols[P.pid]):'#ff2e4c',myP={photo:P.photo,color:col};
   const head=me&&!P.editing?`<div class="head" style="--c:${col}"><span class="av">${pic(myP)}</span><b style="flex:1">${esc(g.names[P.pid])}</b><span class="pill" style="background:${col};color:#000">${(Number(g.sc?.[P.pid])||0).toLocaleString('fr-FR')}</span><button class="line" data-act="editme" style="min-height:38px;padding:4px 14px;font-size:14px">Modifier</button></div>`:'';
@@ -1216,11 +1236,8 @@ document.addEventListener('click',async e=>{
   if(d.bingo!=null){const i=+d.bingo;if(await ask(`${S.players[i].name} a-t-il complété une ligne ?`)){award(i,S.pts.bingo,'Bingo Hitster','bingo');confetti(220);sleigh();rHit()}return}
   if(d.hx){const [i,v]=d.hx.split(',').map(Number);H.x=H.x||S.players.map(()=>0);if(v<0&&!H.x[i])return;H.x[i]+=v;award(i,v*S.pts.hit,v>0?'Case Hitster':'Case rayée','hit',b);v>0?tone([784,988],.1,'sine',.08):buzz();rHit();return}
   if(d.q){const [i,v]=d.q.split(',').map(Number);Qn=($('#qn')?.value||'').trim();award(i,v,Qn||'Autre jeu','other',b);if(v>=1000){confetti();jingle()}else if(v>0)ding();rQuick();return}
-  if(d.np){const n=+d.np,cur=S.players.length;if(n===cur)return;
-    if(n<cur){const gone=S.players.slice(n);if(gone.some(p=>p.score||p.photo)&&!await ask(`Retirer ${gone.map(p=>p.name).join(', ')} ? Ses points et sa photo seront effacés.`))return;
-      S.players=S.players.slice(0,n);for(const k in phones)if(+k>=n)delete phones[k];S.log=S.log.filter(l=>l.pid<n);if(S.fast&&S.fast.pid>=n)S.fast=null}
-    else while(S.players.length<n){const i=S.players.length,used=S.players.map(p=>p.color);S.players.push({name:'Joueur '+(i+1),color:(PAL.find(x=>!used.includes(x[1]))||PAL[i%PAL.length])[1],score:0})}
-    H.x=null;T={phase:null};F={phase:null};B.pid=0;save();rPlayers();broadcast();return}
+  if(d.rmpl!=null){const k=+d.rmpl,p=S.players[k];if(!p||S.players.length<=2)return;
+    if(!await ask(`Retirer ${p.name} de la soirée ?${p.score?` Ses ${p.score.toLocaleString('fr-FR')} points seront effacés.`:''}${inGame()?' La partie en cours sera arrêtée.':''}`))return;removePlayer(k);return}
   if(d.col){const [i,c]=d.col.split(',');S.players[+i].color=okCol(c);save();rPlayers();broadcast();return}
   if(d.nophoto!=null){delete S.players[+d.nophoto].photo;save();rPlayers();return}
   switch(d.act){
@@ -1239,6 +1256,7 @@ document.addEventListener('click',async e=>{
    case 'tquit':if(await ask('Terminer ce quiz ? Les points déjà marqués restent.')){clearInterval(timerId);T.phase='end';render()}break;
    case 'tagain':T={phase:'setup'};render();break;
    case 'spin':spin();break;
+   case 'addpl':if(inGame()&&!await ask('Ajouter un joueur arrête la partie en cours. Continuer ?'))break;addPlayer();break;
    case 'fstart':fRounds=+$('#frn').value;fSecs=+$('#fsec').value;fFinal=$('#ffin').checked;fThinkOn=$('#fmus').checked;startFeud();break;
    case 'fclose':fClose();break;
    case 'fyes':fResolve(true);break;
