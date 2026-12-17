@@ -101,6 +101,8 @@ select option{color:#000}
 .ft .lb{flex:1;line-height:1.1}.ft .pv{font-family:Unbounded;font-weight:900;font-size:clamp(22px,2.6vw,32px)}
 .ft .fw{display:flex}.ft .fw .av{width:40px;height:40px;border-radius:50%;overflow:hidden;background:var(--c);border:3px solid #000;margin-left:-8px}.ft .fw .av img,.ft .fw .av svg{width:100%;height:100%;object-fit:cover}
 .ft.open{background:var(--gold);color:#000;border-color:var(--gold);animation:flip .55s ease-out}.ft.open .n{background:#000;color:var(--gold)}
+.ft.roll{border-color:#fff;animation:shk .09s linear infinite}.ft.roll.top{border-color:var(--gold);box-shadow:0 0 0 6px #ffc42e55,0 0 40px #ffc42e;animation:shk .06s linear infinite}
+@keyframes shk{25%{transform:translate(2px,-1px)}75%{transform:translate(-2px,1px)}}
 .ft.open.none{background:#3a3a3a;color:#fff;border-color:#3a3a3a}.ft.open.none .n{background:#fff;color:#000}
 @keyframes flip{0%{transform:perspective(600px) rotateX(90deg)}100%{transform:perspective(600px) rotateX(0)}}
 .fl{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.fl span{background:#ffffff1a;border-radius:99px;padding:3px 10px;font-weight:800;font-size:14px}
@@ -629,7 +631,7 @@ async function startRoom(){
 /* ================= views ================= */
 const app=$('#app');
 function bar(){return `<div class="top"><div class="wrap"><button class="logo" data-go="home">XMAS GAME NIGHT ’26</button><span class="sp"></span><button class="line" data-go="players">Joueurs</button><button class="line" data-act="sound">${S.sound?'Son activé':'Son coupé'}</button><button class="line" data-go="settings">Réglages</button></div></div>`}
-function go(v){if(B.run&&v!=='beat')stopBeat(true);view=v;if(v==='trivia'&&!T.phase)T.phase='setup';if(v==='feud'&&!F.phase)F.phase='setup';render();scrollTo(0,0)}
+function go(v){if(B.run&&v!=='beat')stopBeat(true);if(v!=='feud'&&typeof fMusicStop==='function')fMusicStop();view=v;if(v==='trivia'&&!T.phase)T.phase='setup';if(v==='feud'&&!F.phase)F.phase='setup';render();scrollTo(0,0)}
 function render(){if(isPhone){renderPhone();return}
   ({home:rHome,trivia:rTrivia,hitster:rHit,quick:rQuick,beat:rBeat,feud:rFeud,players:rPlayers,settings:rSettings}[view]||rHome)();broadcast()}
 function joinBox(){
@@ -828,22 +830,66 @@ function fMatch(q,txt){const x=fnorm(txt),xs=x.join(' ');if(!xs)return null;let 
     r+=as.length/1000;if(s&&(!best||s>best.s||(s===best.s&&r>best.r)))best={k,s,r}}});
   return best}
 
+/* ---------- le grand sondage: music ---------- */
+const FA={out:null,nb:null,nodes:[],bed:null,think:null};
+function fAC(){if(!S.sound)return null;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume();
+  if(!FA.out){const cp=AC.createDynamicsCompressor();FA.out=AC.createGain();FA.out.gain.value=.85;FA.out.connect(cp);cp.connect(AC.destination);
+    FA.nb=AC.createBuffer(1,AC.sampleRate*1.5,AC.sampleRate);const d=FA.nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  return AC}catch(e){return null}}
+function fKeep(n){FA.nodes.push(n);if(FA.nodes.length>600)FA.nodes.splice(0,300);return n}
+function fStopSfx(){for(const n of FA.nodes)try{n.stop()}catch(_){}FA.nodes=[]}
+function fNoise(t,dur,vol,type,freq,q=1,dest){const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=FA.nb;f.type=type;f.frequency.value=freq;f.Q.value=q;
+  s.connect(f);f.connect(g);g.connect(dest||FA.out);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.start(t,Math.random()*.5);s.stop(t+dur+.02);fKeep(s)}
+function fOsc(t,f,dur,vol,type='sine',f2,dest){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  o.connect(g);g.connect(dest||FA.out);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.start(t);o.stop(t+dur+.05);fKeep(o)}
+const fSnare=(t,v)=>{fNoise(t,.07,v,'bandpass',2200,.8);fNoise(t,.05,v*.5,'highpass',5000)};
+function fRoll(dur,climax){if(!fAC())return;const t0=AC.currentTime+.03;let t=t0;
+  while(t<t0+dur){const p=(t-t0)/dur;fSnare(t,(climax?.08+.55*p*p:.1+.25*p)*(.85+Math.random()*.3));t+=climax?.05-.018*p:.048}
+  if(climax){for(let i=0;i<8;i++)fOsc(t0+i*dur/8,[73,78,82,87,92,98,104,110][i],.35,.25+.04*i,'sine',null)}
+  else fOsc(t0+dur-.25,98,.3,.2)}
+function fCrash(t,v=.5){fNoise(t,1.6,v,'highpass',4500,.5);fNoise(t,.35,v*.8,'bandpass',8000,.7);fOsc(t,60,.6,.6,'sine',40)}
+function fBrass(t,freqs,dur,vol=.12){freqs.forEach(f=>{const o=AC.createOscillator(),o2=AC.createOscillator(),lp=AC.createBiquadFilter(),g=AC.createGain();o.type=o2.type='sawtooth';o.frequency.value=f;o2.frequency.value=f*1.004;
+  lp.type='lowpass';lp.frequency.setValueAtTime(700,t);lp.frequency.linearRampToValueAtTime(2600,t+.08);lp.frequency.linearRampToValueAtTime(1500,t+dur);
+  o.connect(lp);o2.connect(lp);lp.connect(g);g.connect(FA.out);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.03);g.gain.setValueAtTime(vol*.8,t+dur*.7);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  [o,o2].forEach(x=>{x.start(t);x.stop(t+dur+.05);fKeep(x)})})}
+function fHit(found){if(!fAC())return;const t=AC.currentTime+.02;fCrash(t,.35);
+  if(found){fBrass(t,[523,659,784],.45);fBrass(t+.18,[587,740,880],.6,.1)}else{fBrass(t,[311],.45,.12);fBrass(t+.45,[294],.45,.12);fBrass(t+.9,[277],.9,.12)}}
+function fFanfare(found){if(!fAC())return;const t=AC.currentTime+.02;fCrash(t,.7);fCrash(t+1.35,.5);
+  fOsc(t,65,.7,.9,'sine',45);
+  [[392,.0],[523,.16],[659,.32],[784,.48]].forEach(([f,d])=>fBrass(t+d,[f,f/2],.2,.14));
+  fBrass(t+.66,[523,659,784,1047],1.3,.1);fBrass(t+.66,[262,131],1.3,.12);
+  if(!found){fBrass(t+2.1,[311],.4,.1);fBrass(t+2.5,[294],.4,.1);fBrass(t+2.9,[277],.8,.1)}
+  for(let i=0;i<6;i++)fNoise(t+.66+i*.11,.06,.18,'bandpass',2400,.8)}
+/* low heartbeat + dark pad under the whole reveal */
+function fBedStart(){if(!fAC()||FA.bed)return;const g=AC.createGain();g.gain.value=.0001;g.connect(FA.out);g.gain.exponentialRampToValueAtTime(.06,AC.currentTime+1.5);
+  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=520;lp.connect(g);const os=[110,110.6,164.8,130.8].map(f=>{const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(lp);o.start();return o});
+  let next=AC.currentTime+.1;const iv=setInterval(()=>{if(!AC)return;while(next<AC.currentTime+.3){fOsc(next,62,.22,.5,'sine',45);fOsc(next+.24,58,.2,.35,'sine',42);next+=.9}},100);
+  FA.bed={g,os,iv}}
+function fBedStop(){const b=FA.bed;if(!b)return;FA.bed=null;clearInterval(b.iv);try{b.g.gain.cancelScheduledValues(AC.currentTime);b.g.gain.setValueAtTime(b.g.gain.value,AC.currentTime);b.g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+.6);b.os.forEach(o=>o.stop(AC.currentTime+.7))}catch(_){}}
+/* light "thinking" music while players type */
+function fThinkStart(){if(!fAC()||FA.think)return;const prog=[[220,262,330],[175,220,262],[262,330,392],[196,247,294]];let next=AC.currentTime+.1,n=0;const step=.3;
+  const iv=setInterval(()=>{if(!AC)return;while(next<AC.currentTime+.4){const ch=prog[Math.floor(n/8)%4],i=n%8;
+    fOsc(next,[ch[0],ch[1],ch[2],ch[1]*2,ch[2],ch[1],ch[2]*2,ch[1]][i],.22,.06,'triangle');
+    if(i%4===0)fOsc(next,ch[0]/2,.35,.13,'sine');if(i%2===1)fNoise(next,.03,.05,'highpass',7000);next+=step;n++}},100);FA.think={iv}}
+function fThinkStop(){if(FA.think){clearInterval(FA.think.iv);FA.think=null}}
+function fMusicStop(){fThinkStop();fBedStop();fStopSfx()}
+
 /* ---------- le grand sondage: game ---------- */
 let F={phase:null},fTimer=null,fRevT=null,fVoteT=null;
-let fRounds=5,fSecs=60,fFinal=true;
+let fRounds=5,fSecs=60,fFinal=true,fThinkOn=true;
 const fMul=()=>F.fin?2:1;
 function fPool(){const used=new Set(S.fu||[]);const a=FQ.filter(q=>!used.has(q[0])),b=FQ.filter(q=>used.has(q[0]));return shuffle(a).concat(shuffle(b))}
 function startFeud(){const pool=fPool();F={phase:'ans',qs:pool.slice(0,fRounds+1),n:fRounds,i:-1,tot:S.players.map(()=>0),fin:false,only:null};fNext()}
 function fNext(){F.i++;F.q=F.qs[F.i];F.max=F.fin?6:3;F.secs=F.fin?20:fSecs;
-  F.qid='f'+Date.now()%1e9;F.ans={};F.done={};F.res=null;F.open=new Set();F.step=-1;F.rp=S.players.map(()=>0);F.phase='ans';F.start=Date.now();F.end=F.start+F.secs*1000;
+  F.qid='f'+Date.now()%1e9;F.ans={};F.done={};F.res=null;F.open=new Set();F.step=-1;F.rp=S.players.map(()=>0);F.phase='ans';F.start=Date.now();F.end=F.start+F.secs*1000;fBedStop();if(fThinkOn)fThinkStart();
   S.fu=[...new Set([...(S.fu||[]),F.q[0]])].slice(-60);save();
   render();ding();fRunTimer()}
-function fRunTimer(){clearInterval(fTimer);let last=-1;fTimer=setInterval(()=>{if(F.phase!=='ans'||view!=='feud'){clearInterval(fTimer);return}
+function fRunTimer(){clearInterval(fTimer);let last=-1;fTimer=setInterval(()=>{if(F.phase!=='ans'||view!=='feud'){clearInterval(fTimer);fThinkStop();return}
   const left=Math.max(0,F.end-Date.now()),s=Math.ceil(left/1000);const n=$('#fn'),b=$('#fbar');if(n)n.textContent=s;if(b){b.style.width=(left/(F.secs*1000)*100)+'%';b.style.background=s<=5?'var(--red)':'var(--gold)'}
   if(s!==last&&s<=5&&s>0)tick();last=s;if(left<=0)fClose()},150)}
 const fPlayers=()=>F.only!=null?[F.only]:S.players.map((_,i)=>i);
 function fCheckDone(){const exp=fPlayers().filter(i=>F.only!=null||phoneOn(i));if(exp.length&&exp.every(i=>F.done[i]))setTimeout(fClose,700)}
-function fClose(){if(F.phase!=='ans')return;clearInterval(fTimer);
+function fClose(){if(F.phase!=='ans')return;clearInterval(fTimer);fThinkStop();
   F.res={};F.vq=[];
   for(const pid of fPlayers()){const out=[];(F.ans[pid]||[]).forEach(t=>{const m=fMatch(F.q,t);
       if(!m)out.push({t,k:-1,st:'miss'});
@@ -862,18 +908,26 @@ function fResolve(force){if(F.phase!=='vote')return;clearTimeout(fVoteT);
   const ok=force!==undefined?force:yes>=no;
   F.cur.o.st=ok?(F.res[F.cur.pid].some(o=>o.st==='ok'&&o.k===F.cur.o.k)?'dup':'ok'):'miss';ok?ding():buzz();
   F.vq.shift();setTimeout(fNextVote,ok?900:900);F.phase='voted';F.lastOk=ok;render()}
-function fStartReveal(){F.phase='rev';F.step=-1;render();fRevT=setTimeout(fStep,1200)}
+function fStartReveal(){F.phase='rev';F.step=-1;F.roll=null;render();fBedStart();fRevT=setTimeout(fStep,1400)}
 function fFinders(k){return Object.keys(F.res).map(Number).filter(pid=>F.res[pid].some(o=>o.st==='ok'&&o.k===k))}
+function fOpen(k){F.open.add(k);F.roll=null;const who=fFinders(k);const base=F.q[1][k][1]*S.pts.feud;
+  who.forEach(pid=>{const pts=(base+(k===0?S.pts.feudTop:0))*fMul();F.rp[pid]+=pts;F.tot[pid]+=pts;setTimeout(()=>award(pid,pts,F.fin?'Finale du Grand Sondage':'Grand Sondage','feud',document.querySelector(`[data-ft="${k}"]`)),350)});
+  return who.length}
+function fMisses(){F.step=6;F.roll=null;fBedStop();const miss=Object.values(F.res).some(r=>r.some(o=>o.st==='miss'));render();if(miss){bigX();if(!S.sound||!fAC())buzz();else{const t=AC.currentTime+.05;fBrass(t,[147,156],.5,.12)}}}
+/* each tile: drumroll, then the flip with a cymbal; #1 gets a long rising roll and a fanfare */
 function fStep(){clearTimeout(fRevT);if(F.phase!=='rev'||F.step>=6)return;F.step++;
-  if(F.step<6){const k=5-F.step;F.open.add(k);const who=fFinders(k);const base=F.q[1][k][1]*S.pts.feud;
-    who.forEach(pid=>{const pts=(base+(k===0?S.pts.feudTop:0))*fMul();F.rp[pid]+=pts;F.tot[pid]+=pts;setTimeout(()=>award(pid,pts,F.fin?'Finale du Grand Sondage':'Grand Sondage','feud',document.querySelector(`[data-ft="${k}"]`)),350)});
-    render();if(who.length){k===0?(jingle(),confetti(120)):ding()}else tone([330,262],.18,'triangle',.12);
-    fRevT=setTimeout(fStep,k===1?2200:1700)}
-  else{const miss=Object.values(F.res).some(r=>r.some(o=>o.st==='miss'));render();if(miss){bigX();buzz()}}}
-function fRevealAll(){clearTimeout(fRevT);while(F.phase==='rev'&&F.step<6){fStep();clearTimeout(fRevT)}}
+  if(F.step>=6){fMisses();return}
+  const k=5-F.step,dur=k===0?3.4:k===1?2:1.2;F.roll=k;render();
+  if(S.sound&&fAC()){fRoll(dur,k===0);if(k===0)fBedStop()}
+  fRevT=setTimeout(()=>{if(F.phase!=='rev')return;const n=fOpen(k);render();
+    if(k===0){S.sound&&fAC()?fFanfare(n>0):(n?jingle():buzz());confetti(n?260:80);if(n)setTimeout(sleigh,600)}
+    else{S.sound&&fAC()?fHit(n>0):(n?ding():tone([330,262],.18,'triangle',.12));if(n)confetti(30)}
+    fRevT=setTimeout(fStep,k===0?3200:1300)},dur*1000)}
+function fRevealAll(){clearTimeout(fRevT);if(F.phase!=='rev')return;fStopSfx();for(let k=5;k>=0;k--)if(!F.open.has(k))fOpen(k);
+  const top=fFinders(0).length;fMisses();if(S.sound&&fAC())fCrash(AC.currentTime+.02,.5);if(top)confetti(160)}
 function bigX(){if(reduce)return;const d=document.createElement('div');d.className='bigx';d.textContent='✗';document.body.appendChild(d);setTimeout(()=>d.remove(),1300)}
 function fFinalPid(){let b=0;F.tot.forEach((v,i)=>{if(v>F.tot[b]||(v===F.tot[b]&&S.players[i].score>S.players[b].score))b=i});return b}
-function fAfterRound(){clearTimeout(fRevT);
+function fAfterRound(){clearTimeout(fRevT);fBedStop();
   if(F.fin||(F.i+1>=F.n&&!fFinal)){F.phase='end';render();confetti(220);jingle();sleigh();return}
   if(F.i+1>=F.n){F.fin=true;F.only=fFinalPid();F.phase='fi';render();jingle();return}
   fNext()}
@@ -890,7 +944,7 @@ function fOnMsg(m,pid){
   if(m.t==='fv'&&F.phase==='vote'&&m.vid===F.vid&&F.voters.includes(pid)&&typeof m.y==='boolean'){F.votes[pid]=m.y;fWho();if(F.voters.every(i=>i in F.votes))setTimeout(()=>fResolve(),500)}}
 
 function ftile(k){const a=F.q[1][k],open=F.open?.has(k);
-  if(!open)return `<div class="ft" data-ft="${k}"><span class="n">${k+1}</span><span class="lb"></span></div>`;
+  if(!open)return `<div class="ft ${F.roll===k?(k===0?'roll top':'roll'):''}" data-ft="${k}"><span class="n">${k+1}</span><span class="lb"></span></div>`;
   const who=fFinders(k);
   return `<div class="ft open ${who.length?'':'none'}" data-ft="${k}"><span class="n">${k+1}</span><span class="lb">${esc(a[0])}</span><span class="fw">${who.map(i=>`<span class="av" style="--c:${okCol(S.players[i].color)}">${pic(S.players[i])}</span>`).join('')}</span><span class="pv">${a[1]}</span></div>`}
 function fWho(){const w=$('#fwho');if(!w||!F.q)return;
@@ -910,6 +964,7 @@ function rFeud(){
     ${sel('frn',[[3,'3 manches'],[5,'5 manches'],[7,'7 manches'],[10,'10 manches']],fRounds,'Nombre de manches')}
     ${sel('fsec',[[45,'45 secondes'],[60,'60 secondes'],[90,'90 secondes']],fSecs,'Temps pour répondre')}
     <label style="display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:800"><input type="checkbox" id="ffin" ${fFinal?'checked':''} style="width:24px;height:24px;min-height:0">Finale pour le meneur</label>
+    <label style="display:flex;gap:10px;align-items:center;margin-top:10px;font-weight:800"><input type="checkbox" id="fmus" ${fThinkOn?'checked':''} style="width:24px;height:24px;min-height:0">Petite musique pendant la réflexion</label>
     <div class="row" style="margin-top:18px"><button data-act="fstart" style="background:var(--gold)">Lancer le sondage</button></div>
     <p class="note">${FQ.length} questions, dont ${left} pas encore jouées. Chaque joueur répond avec son téléphone, l'hôte aussi : le grand écran ne montre jamais les réponses avant la révélation. Quand l'appli hésite sur une réponse, ce sont les autres joueurs qui votent. Les chiffres du sondage sont nos estimations, pas un vrai sondage.</p></div>
     <div>${joinBox()}<div data-strip style="margin-top:14px"></div></div></div></section>`;refreshScores();drawQR();return}
@@ -1173,7 +1228,7 @@ document.addEventListener('click',async e=>{
    case 'tquit':if(await ask('Terminer ce quiz ? Les points déjà marqués restent.')){clearInterval(timerId);T.phase='end';render()}break;
    case 'tagain':T={phase:'setup'};render();break;
    case 'spin':spin();break;
-   case 'fstart':fRounds=+$('#frn').value;fSecs=+$('#fsec').value;fFinal=$('#ffin').checked;startFeud();break;
+   case 'fstart':fRounds=+$('#frn').value;fSecs=+$('#fsec').value;fFinal=$('#ffin').checked;fThinkOn=$('#fmus').checked;startFeud();break;
    case 'fclose':fClose();break;
    case 'fyes':fResolve(true);break;
    case 'fno':fResolve(false);break;
@@ -1181,7 +1236,7 @@ document.addEventListener('click',async e=>{
    case 'fnext':fAfterRound();break;
    case 'fgo':fNext();break;
    case 'fagain':F={phase:'setup'};render();break;
-   case 'fquit':if(await ask('Arrêter cette partie ? Les points déjà marqués restent.')){clearInterval(fTimer);clearTimeout(fRevT);clearTimeout(fVoteT);F={phase:'setup'};render()}break;
+   case 'fquit':if(await ask('Arrêter cette partie ? Les points déjà marqués restent.')){clearInterval(fTimer);clearTimeout(fRevT);clearTimeout(fVoteT);fMusicStop();F={phase:'setup'};render()}break;
    case 'fsend':fSend();break;
    case 'fdone':fDone();break;
    case 'bstart':startBeat();break;
