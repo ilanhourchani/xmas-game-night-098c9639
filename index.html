@@ -101,6 +101,7 @@ select option{color:#000}
 .ft .lb{flex:1;line-height:1.1}.ft .pv{font-family:Unbounded;font-weight:900;font-size:clamp(22px,2.6vw,32px)}
 .ft .fw{display:flex}.ft .fw .av{width:40px;height:40px;border-radius:50%;overflow:hidden;background:var(--c);border:3px solid #000;margin-left:-8px}.ft .fw .av img,.ft .fw .av svg{width:100%;height:100%;object-fit:cover}
 .ft.open{background:var(--gold);color:#000;border-color:var(--gold);animation:flip .55s ease-out}.ft.open .n{background:#000;color:var(--gold)}
+.sndhint{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:70;background:var(--gold);color:#000;font-weight:900;font-size:20px;border-radius:99px;padding:14px 26px;box-shadow:0 8px 30px #0008}
 .ft.roll{border-color:#fff;animation:shk .09s linear infinite}.ft.roll.top{border-color:var(--gold);box-shadow:0 0 0 6px #ffc42e55,0 0 40px #ffc42e;animation:shk .06s linear infinite}
 @keyframes shk{25%{transform:translate(2px,-1px)}75%{transform:translate(-2px,1px)}}
 .ft.open.none{background:#3a3a3a;color:#fff;border-color:#3a3a3a}.ft.open.none .n{background:#fff;color:#000}
@@ -490,7 +491,7 @@ function aura(cols,seed=0){let s='';
 /* ================= sound ================= */
 function tone(freqs,dur=.18,type='triangle',gap=.12){
   if(!S.sound)return;
-  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t0=AC.currentTime;
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume().catch(()=>{});const t0=AC.currentTime;
   freqs.forEach((f,i)=>{if(!f)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;o.connect(g);g.connect(AC.destination);
    const s=t0+i*gap;g.gain.setValueAtTime(0.0001,s);g.gain.exponentialRampToValueAtTime(.25,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+dur);o.start(s);o.stop(s+dur+.05)})}catch(e){}}
 const jingle=()=>tone([659,659,659,0,659,659,659,0,659,784,523,587,659],.22,'triangle',.16);
@@ -830,9 +831,19 @@ function fMatch(q,txt){const x=fnorm(txt),xs=x.join(' ');if(!xs)return null;let 
     r+=as.length/1000;if(s&&(!best||s>best.s||(s===best.s&&r>best.r)))best={k,s,r}}});
   return best}
 
+/* ---------- sound unlock (Safari / iPad) ----------
+   Safari only lets a page make sound after a tap, and iPads stay silent on the mute switch
+   unless the page asks for "playback" audio. Every tap or key press makes sure sound is on. */
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}
+function unlockAudio(){if(isPhone||!S.sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+  if(AC.state!=='running')AC.resume().catch(()=>{});const b=AC.createBuffer(1,1,22050),src=AC.createBufferSource();src.buffer=b;src.connect(AC.destination);src.start(0);
+  document.querySelector('.sndhint')?.remove()}catch(_){}}
+['pointerdown','touchend','keydown','click'].forEach(ev=>addEventListener(ev,unlockAudio,{capture:true,passive:true}));
+function soundHint(){if(isPhone||document.querySelector('.sndhint'))return;const d=document.createElement('button');d.className='sndhint';d.textContent='🔊 Touchez ici pour activer le son';
+  d.onclick=()=>{unlockAudio();d.remove()};document.body.appendChild(d);setTimeout(()=>{if(AC&&AC.state==='running')d.remove()},400)}
 /* ---------- le grand sondage: music ---------- */
 const FA={out:null,nb:null,nodes:[],bed:null,think:null};
-function fAC(){if(!S.sound)return null;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume();
+function fAC(){if(!S.sound)return null;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running'){AC.resume().catch(()=>{});soundHint()}
   if(!FA.out){const cp=AC.createDynamicsCompressor();FA.out=AC.createGain();FA.out.gain.value=.85;FA.out.connect(cp);cp.connect(AC.destination);
     FA.nb=AC.createBuffer(1,AC.sampleRate*1.5,AC.sampleRate);const d=FA.nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
   return AC}catch(e){return null}}
