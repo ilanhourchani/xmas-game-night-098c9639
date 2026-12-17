@@ -547,7 +547,7 @@ function readPhoto(file){return new Promise((res,rej)=>{const img=new Image(),u=
 
 /* ================= scoring ================= */
 function award(pid,pts,why,g,el){
-  if(!pts||!S.players[pid])return;S.players[pid].score+=pts;S.log.unshift({pid,pts,why,g,t:Date.now()});S.log=S.log.slice(0,400);save();
+  if(!pts||!S.players[pid])return;if(PR){floatPts(el||document.querySelector(`[data-pl="${pid}"]`),(pts>0?'+':'')+pts+' (essai)');return}S.players[pid].score+=pts;S.log.unshift({pid,pts,why,g,t:Date.now()});S.log=S.log.slice(0,400);save();
   floatPts(el||document.querySelector(`[data-pl="${pid}"]`),(pts>0?'+':'')+pts);refreshScores();broadcast()}
 function undo(){const l=S.log.shift();if(!l)return;S.players[l.pid].score-=l.pts;if(l.g==='hit'&&H.x)H.x[l.pid]=Math.max(0,H.x[l.pid]-Math.sign(l.pts));save();render()}
 const ranked=()=>S.players.map((p,i)=>({...p,i})).sort((a,b)=>b.score-a.score);
@@ -564,7 +564,7 @@ function refreshScores(){document.querySelectorAll('[data-cards]').forEach(b=>b.
 const phones={};
 const phoneOn=i=>!!phones[i];
 function hostState(){
-  const g={ph:'idle',pv:S.pv||0,names:S.players.map(p=>p.name.slice(0,24)),cols:S.players.map(p=>okCol(p.color)),sc:S.players.map(p=>p.score),taken:Object.keys(phones).map(Number)};
+  const g={ph:'idle',pr:PR||undefined,pv:S.pv||0,names:S.players.map(p=>p.name.slice(0,24)),cols:S.players.map(p=>okCol(p.color)),sc:S.players.map(p=>p.score),taken:Object.keys(phones).map(Number)};
   if(view==='trivia'&&T.phase&&T.phase!=='setup'&&T.phase!=='end'){const q=T.qs[T.i];
     g.ph=T.phase;g.qid=T.qid;g.n=T.i+1;g.of=T.qs.length;
     if(T.phase==='q'){g.opts=q.opts.map(o=>o.slice(0,80));g.q=q.q.slice(0,200)}
@@ -646,8 +646,8 @@ async function startRoom(){
 
 /* ================= views ================= */
 const app=$('#app');
-function bar(){return `<div class="top"><div class="wrap"><button class="logo" data-go="home">XMAS GAME NIGHT ’26</button><span class="sp"></span><button class="line" data-go="players">Joueurs</button><button class="line" data-act="sound">${S.sound?'Son activé':'Son coupé'}</button><button class="line" data-go="settings">Réglages</button></div></div>`}
-function go(v){if(B.run&&v!=='beat')stopBeat(true);if(v!=='feud'&&typeof fMusicStop==='function')fMusicStop();view=v;if(v==='trivia'&&!T.phase)T.phase='setup';if(v==='feud'&&!F.phase)F.phase='setup';if(v==='word'&&!W.phase)W.phase='setup';render();scrollTo(0,0)}
+function bar(){return `<div class="top"><div class="wrap"><button class="logo" data-go="home">XMAS GAME NIGHT ’26</button>${PR&&['trivia','beat','feud','word'].includes(view)?'<span class="pill" style="background:var(--gold);color:#000;margin-left:12px">Entraînement · points non comptés</span>':''}<span class="sp"></span><button class="line" data-go="players">Joueurs</button><button class="line" data-act="sound">${S.sound?'Son activé':'Son coupé'}</button><button class="line" data-go="settings">Réglages</button></div></div>`}
+function go(v){if(PR&&v!==view)leavePractice();if(B.run&&v!=='beat')stopBeat(true);if(v!=='feud'&&typeof fMusicStop==='function')fMusicStop();view=v;if(v==='trivia'&&!T.phase)T.phase='setup';if(v==='feud'&&!F.phase)F.phase='setup';if(v==='word'&&!W.phase)W.phase='setup';render();scrollTo(0,0)}
 function render(){if(isPhone){renderPhone();return}
   ({home:rHome,trivia:rTrivia,hitster:rHit,quick:rQuick,beat:rBeat,feud:rFeud,word:rWord,players:rPlayers,settings:rSettings}[view]||rHome)();broadcast()}
 function joinBox(){
@@ -679,6 +679,25 @@ function rPlayers(){
    ${S.players.length<8?`<button class="pc addpl" data-act="addpl"><span class="plus">+</span><b>Ajouter un joueur</b></button>`:''}</div>
    <div class="row" style="margin-top:20px">${joinBox()}</div></div></section>`;drawQR()}
 
+/* ---------- practice rounds ----------
+   Tiny sets used nowhere else, to learn each game. While PR is on, points are shown but never added to the leaderboard. */
+let PR=false;
+const PQ=[["Entraînement","Combien de pattes a une araignée ?","8","6","10","12"],["Entraînement","Quel animal fait « meuh » ?","La vache","Le chien","Le canard","Le cochon"],["Entraînement","Combien font 2 + 2 ?","4","3","5","22"],["Entraînement","De quelle couleur est le ciel par beau temps ?","Bleu","Vert","Rouge","Jaune"]];
+const PBSET={n:'Entraînement : nuit, fruit…',w:[['nuit','🌙'],['fruit','🍎'],['huit','8️⃣'],['bruit','🔊']]};
+const PBLEVELS=[96,108];
+const PFQ=[["Une couleur de l'arc-en-ciel (entraînement)",[["Rouge",30,"rouge"],["Bleu",24,"bleu"],["Vert",18,"vert"],["Jaune",14,"jaune"],["Orange",8,"orange"],["Violet",6,"violet|indigo"]]],
+ ["Un jour de la semaine (entraînement)",[["Samedi",28,"samedi"],["Dimanche",24,"dimanche"],["Lundi",16,"lundi"],["Vendredi",14,"vendredi"],["Mercredi",10,"mercredi"],["Jeudi",8,"jeudi"]]]];
+const PW=['poche','vitre','tapis','ferme','bulle'];
+const bSet=()=>PR?PBSET:BSETS[B.set],bLv=()=>PR?PBLEVELS:BLEVELS;
+const pracBtn=act=>`<button class="line" data-act="${act}">Manche d'entraînement</button>`;
+const pracNote='<p class="note">La manche d\'entraînement est très courte, avec ses propres questions, et ne compte pas de points.</p>';
+function leavePractice(){PR=false;clearInterval(timerId);clearInterval(fTimer);clearTimeout(fRevT);clearTimeout(fVoteT);clearInterval(wTimer);if(typeof fMusicStop==='function')fMusicStop();if(B.run)stopBeat(true);
+  T={phase:null};F={phase:null};W={phase:null};B.done=false}
+function pracTrivia(){PR=true;T={phase:'q',secs:20,i:-1,qs:shuffle(PQ).map(([c,q,...o])=>{const opts=shuffle(o);return{c,q,opts,cor:opts.indexOf(o[0])}}),gotTotal:S.players.map(()=>0)};nextQ()}
+function pracFeud(){PR=true;F={phase:'ans',qs:[PFQ[Math.random()*PFQ.length|0]],n:1,i:-1,tot:S.players.map(()=>0),fin:false,only:null,noFin:true};const s0=fSecs;fSecs=45;fNext();fSecs=s0;F.secs=45}
+function pracWord(){PR=true;const s0=wRounds;W={phase:'play',words:[PW[Math.random()*PW.length|0]],n:1,i:-1,tot:S.players.map(()=>0)};wNext();wRounds=s0}
+function pracBeat(){PR=true;B.done=false;startBeat()}
+
 /* ---------- adding / removing players ----------
    Any game in progress stops (its arrays are sized for the old count). Points already won stay.
    S.pv changes each time so phones can find their player again by name. */
@@ -699,7 +718,7 @@ function myQs(){return (S.myqs||'').split('\n').map(l=>l.split('|').map(s=>s.tri
 const CATS_T=['Musique','Géographie','Cinéma','Inventions','Noël'];
 let selCats=new Set(CATS_T),selLvl=1;
 const lvlQs=()=>ALLQ.filter(x=>selLvl===3||x.l===selLvl).map(x=>x.d);
-function startTrivia(n,secs,mine){const base=lvlQs().filter(q=>selCats.has(q[0]));const pool=mine?myQs().concat(mine==='only'?[]:base):base;
+function startTrivia(n,secs,mine){PR=false;const base=lvlQs().filter(q=>selCats.has(q[0]));const pool=mine?myQs().concat(mine==='only'?[]:base):base;
   if(!pool.length)return;
   T={phase:'q',secs,i:-1,qs:shuffle(pool).slice(0,n).map(([c,q,...o])=>{const opts=shuffle(o);return{c,q,opts,cor:opts.indexOf(o[0])}}),gotTotal:S.players.map(()=>0)};nextQ()}
 function nextQ(){T.i++;if(T.i>=T.qs.length){T.phase='end';render();confetti();jingle();return}
@@ -712,7 +731,7 @@ function hostPick(pid,a){if(T.phase!=='q')return;T.ans[pid]={a,ms:Date.now()-T.s
 function reveal(){if(T.phase!=='q')return;clearInterval(timerId);T.phase='rev';const q=T.qs[T.i];
   S.players.forEach((p,i)=>{const a=T.ans[i];let pts=0;
     if(a&&a.a===q.cor){const sp=Math.max(0,1-(a.ms??T.secs*500)/(T.secs*1000));pts=Math.round((S.pts.triv+S.pts.trivBonus*sp)/10)*10;
-      if(a.ph&&a.ms!=null&&(!S.fast||a.ms<S.fast.ms)){S.fast={pid:i,ms:a.ms,q:q.q.slice(0,90)};save()}}
+      if(!PR&&a.ph&&a.ms!=null&&(!S.fast||a.ms<S.fast.ms)){S.fast={pid:i,ms:a.ms,q:q.q.slice(0,90)};save()}}
     T.got[i]=pts;T.gotTotal[i]+=pts});
   T.fastest=-1;let best=1e12;S.players.forEach((p,i)=>{const a=T.ans[i];if(T.got[i]&&a.ms<best){best=a.ms;T.fastest=i}});
   render();const right=Object.values(T.got).filter(v=>v>0).length;right?ding():buzz();
@@ -725,7 +744,7 @@ function rTrivia(){
     <label style="display:block;margin-top:14px">Nombre de questions<select id="tn"><option>5</option><option selected>10</option><option>15</option><option>20</option><option value="999">Toutes</option></select></label>
     <label style="display:block;margin-top:12px">Secondes par question<select id="ts"><option>15</option><option selected>20</option><option>30</option><option>45</option></select></label>
     <label style="display:block;margin-top:12px">Questions<select id="tm"><option value="">Questions intégrées</option><option value="mix" ${mq?'':'disabled'}>Intégrées + les miennes (${mq})</option><option value="only" ${mq?'':'disabled'}>Seulement les miennes (${mq})</option></select></label>
-    <div class="row" style="margin-top:18px"><button data-act="tstart" style="background:var(--lime)">Lancer le quiz</button></div><p class="note">Ajoutez vos propres questions dans Réglages.</p></div>
+    <div class="row" style="margin-top:18px"><button data-act="tstart" style="background:var(--lime)">Lancer le quiz</button>${pracBtn('tprac')}</div>${pracNote}<p class="note">Ajoutez vos propres questions dans Réglages.</p></div>
     <div>${joinBox()}<div data-strip style="margin-top:14px"></div></div></div></section>`;refreshScores();drawQR();return}
   if(T.phase==='end'){const r=S.players.map((p,i)=>({...p,i,score:T.gotTotal?.[i]||0})).sort((a,b)=>b.score-a.score);
     app.innerHTML=bar()+`<section class="band f-lime" style="min-height:80vh">${aura(['#0a0a0a','#fff'],3)}<div class="wrap" style="position:relative"><h2>Quiz terminé</h2><p style="font-weight:600">Points gagnés pendant cette manche</p>
@@ -922,10 +941,10 @@ let F={phase:null},fTimer=null,fRevT=null,fVoteT=null;
 let fRounds=5,fSecs=60,fFinal=true,fThinkOn=true;
 const fMul=()=>F.fin?2:1;
 function fPool(){const used=new Set(S.fu||[]);const a=FQ.filter(q=>!used.has(q[0])),b=FQ.filter(q=>used.has(q[0]));return shuffle(a).concat(shuffle(b))}
-function startFeud(){const pool=fPool();F={phase:'ans',qs:pool.slice(0,fRounds+1),n:fRounds,i:-1,tot:S.players.map(()=>0),fin:false,only:null};fNext()}
+function startFeud(){PR=false;const pool=fPool();F={phase:'ans',qs:pool.slice(0,fRounds+1),n:fRounds,i:-1,tot:S.players.map(()=>0),fin:false,only:null};fNext()}
 function fNext(){F.i++;F.q=F.qs[F.i];F.max=F.fin?6:3;F.secs=F.fin?20:fSecs;
   F.qid='f'+Date.now()%1e9;F.ans={};F.done={};F.res=null;F.open=new Set();F.step=-1;F.rp=S.players.map(()=>0);F.phase='ans';F.start=Date.now();F.end=F.start+F.secs*1000;fBedStop();if(fThinkOn)fThinkStart();
-  S.fu=[...new Set([...(S.fu||[]),F.q[0]])].slice(-60);save();
+  if(!PR){S.fu=[...new Set([...(S.fu||[]),F.q[0]])].slice(-60);save()}
   render();ding();fRunTimer()}
 function fRunTimer(){clearInterval(fTimer);let last=-1;fTimer=setInterval(()=>{if(F.phase!=='ans'||view!=='feud'){clearInterval(fTimer);fThinkStop();return}
   const left=Math.max(0,F.end-Date.now()),s=Math.ceil(left/1000);const n=$('#fn'),b=$('#fbar');if(n)n.textContent=s;if(b){b.style.width=(left/(F.secs*1000)*100)+'%';b.style.background=s<=5?'var(--red)':'var(--gold)'}
@@ -971,7 +990,7 @@ function fRevealAll(){clearTimeout(fRevT);if(F.phase!=='rev')return;fStopSfx();f
 function bigX(){if(reduce)return;const d=document.createElement('div');d.className='bigx';d.textContent='✗';document.body.appendChild(d);setTimeout(()=>d.remove(),1300)}
 function fFinalPid(){let b=0;F.tot.forEach((v,i)=>{if(v>F.tot[b]||(v===F.tot[b]&&S.players[i].score>S.players[b].score))b=i});return b}
 function fAfterRound(){clearTimeout(fRevT);fBedStop();
-  if(F.fin||(F.i+1>=F.n&&!fFinal)){F.phase='end';render();confetti(220);jingle();sleigh();return}
+  if(F.fin||(F.i+1>=F.n&&(!fFinal||F.noFin))){F.phase='end';render();confetti(220);jingle();sleigh();return}
   if(F.i+1>=F.n){F.fin=true;F.only=fFinalPid();F.phase='fi';render();jingle();return}
   fNext()}
 function fState(){const g={ph:'f'+F.phase,qid:F.qid,n:F.i+1,of:F.n,fin:F.fin,only:F.only};
@@ -1008,7 +1027,7 @@ function rFeud(){
     ${sel('fsec',[[45,'45 secondes'],[60,'60 secondes'],[90,'90 secondes']],fSecs,'Temps pour répondre')}
     <label style="display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:800"><input type="checkbox" id="ffin" ${fFinal?'checked':''} style="width:24px;height:24px;min-height:0">Finale pour le meneur</label>
     <label style="display:flex;gap:10px;align-items:center;margin-top:10px;font-weight:800"><input type="checkbox" id="fmus" ${fThinkOn?'checked':''} style="width:24px;height:24px;min-height:0">Petite musique pendant la réflexion</label>
-    <div class="row" style="margin-top:18px"><button data-act="fstart" style="background:var(--gold)">Lancer le sondage</button></div>
+    <div class="row" style="margin-top:18px"><button data-act="fstart" style="background:var(--gold)">Lancer le sondage</button>${pracBtn('fprac')}</div>${pracNote}
     <p class="note">${FQ.length} questions, dont ${left} pas encore jouées. Chaque joueur répond avec son téléphone, l'hôte aussi : le grand écran ne montre jamais les réponses avant la révélation. Quand l'appli hésite sur une réponse, ce sont les autres joueurs qui votent. Les chiffres du sondage sont nos estimations, pas un vrai sondage.</p></div>
     <div>${joinBox()}<div data-strip style="margin-top:14px"></div></div></div></section>`;refreshScores();drawQR();return}
   if(F.phase==='end'){const r=S.players.map((p,i)=>({...p,i,score:F.tot[i]||0})).sort((a,b)=>b.score-a.score);
@@ -1025,7 +1044,7 @@ function rFeud(){
     mid=`<div class="vote pop" style="--c:${okCol(p.color)}"><div class="av">${pic(p)}</div><div><p class="small" style="font-weight:800">${esc(p.name)} a répondu</p><div class="vt">« ${esc(c.o.t)} »</div><p style="font-weight:800;font-size:20px">Ça compte pour « ${esc(F.q[1][c.o.k][0])} » ?</p>
     ${F.phase==='voted'?`<div class="disp" style="font-size:28px;color:${F.lastOk?'var(--lime)':'var(--red)'}">${F.lastOk?'Accepté !':'Refusé !'}</div>`:`<p class="small">${F.voters.length?`Les autres votent sur leur téléphone (${Object.keys(F.votes).length}/${F.voters.length}). Égalité : accepté.`:'Aucun autre téléphone pour voter : décidez ensemble.'}</p>`}</div></div>`;
     if(F.phase==='vote')btns=`<button style="background:var(--lime)" data-act="fyes">Accepter</button><button class="line" data-act="fno">Refuser</button>`}
-  if(F.phase==='rev')btns=F.step<6?`<button data-act="fall">Tout révéler</button>`:`<button style="background:var(--gold)" data-act="fnext">${F.fin?'Voir les résultats':F.i+1<F.n?'Manche suivante':fFinal?'Passer à la finale':'Voir les résultats'}</button>`;
+  if(F.phase==='rev')btns=F.step<6?`<button data-act="fall">Tout révéler</button>`:`<button style="background:var(--gold)" data-act="fnext">${F.fin?'Voir les résultats':F.i+1<F.n?'Manche suivante':fFinal&&!F.noFin?'Passer à la finale':'Voir les résultats'}</button>`;
   app.innerHTML=bar()+`<section class="band"><div class="wrap"><div data-strip></div>${head}
    <div class="qtext pop" style="max-width:none">${esc(F.q[0])}</div>${mid}
    <div class="fboard">${[0,1,2,3,4,5].map(ftile).join('')}</div>
@@ -1076,9 +1095,9 @@ function wEval(g,w){const r=Array(5).fill('0'),left={};for(let i=0;i<5;i++){if(g
   for(let i=0;i<5;i++)if(r[i]!=='2'&&left[g[i]]){r[i]='1';left[g[i]]--}return r.join('')}
 let W={phase:null},wTimer=null,wRounds=5,wSecs=180;
 function wPool(){const used=new Set(S.wu||[]);return shuffle(WANS.filter(w=>!used.has(w))).concat(shuffle(WANS.filter(w=>used.has(w))))}
-function startWord(){W={phase:'play',words:wPool().slice(0,wRounds),n:wRounds,i:-1,tot:S.players.map(()=>0)};wNext()}
+function startWord(){PR=false;W={phase:'play',words:wPool().slice(0,wRounds),n:wRounds,i:-1,tot:S.players.map(()=>0)};wNext()}
 function wNext(){W.i++;W.word=W.words[W.i];W.qid='w'+Date.now()%1e9;W.rows=S.players.map(()=>[]);W.done={};W.rp=S.players.map(()=>0);W.phase='play';
-  W.start=Date.now();W.end=W.start+wSecs*1000;S.wu=[...new Set([...(S.wu||[]),W.word])].slice(-150);save();render();ding();wRunTimer()}
+  W.start=Date.now();W.end=W.start+wSecs*1000;if(!PR){S.wu=[...new Set([...(S.wu||[]),W.word])].slice(-150);save()}render();ding();wRunTimer()}
 function wRunTimer(){clearInterval(wTimer);let last=-1;wTimer=setInterval(()=>{if(W.phase!=='play'||view!=='word'){clearInterval(wTimer);return}
   const left=Math.max(0,W.end-Date.now()),s=Math.ceil(left/1000);const n=$('#wn'),b=$('#wbar');
   if(n)n.textContent=s>=60?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):s;if(b){b.style.width=(left/(wSecs*1000)*100)+'%';b.style.background=s<=10?'var(--red)':'var(--lime)'}
@@ -1109,7 +1128,7 @@ function rWord(){
     <section class="band"><div class="wrap two"><div class="panel"><h3>Préparer la partie</h3>
     ${sel('wrn',[[3,'3 mots'],[5,'5 mots'],[7,'7 mots'],[10,'10 mots']],wRounds,'Nombre de mots')}
     ${sel('wsec',[[120,'2 minutes'],[180,'3 minutes'],[240,'4 minutes'],[300,'5 minutes']],wSecs,'Temps par mot')}
-    <div class="row" style="margin-top:18px"><button data-act="wstart" style="background:var(--ice)">Lancer le mot mystère</button></div>
+    <div class="row" style="margin-top:18px"><button data-act="wstart" style="background:var(--ice)">Lancer le mot mystère</button>${pracBtn('wprac')}</div>${pracNote}
     <p class="note">${WANS.length} mots mystère du quotidien, sans accents. Les essais doivent être de vrais mots français (dictionnaire de ${WSET.size.toLocaleString('fr-FR')} mots). Le grand écran montre seulement les couleurs de chacun, jamais les lettres, jusqu'à la fin du mot.</p></div>
     <div>${joinBox()}<div data-strip style="margin-top:14px"></div></div></div></section>`;refreshScores();drawQR();return}
   if(W.phase==='end'){const r=S.players.map((p,i)=>({...p,i,score:W.tot[i]||0})).sort((a,b)=>b.score-a.score);
@@ -1194,28 +1213,28 @@ let B={set:0,pid:0,labels:false,run:null,done:false,shown:null};
 const bclock=()=>AC?AC.currentTime:performance.now()/1000;
 function bGrid(){const g=[];for(let i=0;i<8;i++){let k;do{k=Math.random()*4|0}while(i>1&&g[i-1]===k&&g[i-2]===k);g.push(k)}
   for(let k=0;k<4;k++)if(!g.includes(k))g[Math.random()*8|0]=k;return g}
-function bCells(grid,on){const w=BSETS[B.set].w;
+function bCells(grid,on){const w=bSet().w;
   return grid.map((k,i)=>`<div class="bc ${i===on?'on':''}"><span>${w[k][1]}</span>${B.labels?`<small>${esc(w[k][0])}</small>`:''}</div>`).join('')}
-function rBeat(){const st=BSETS[B.set],p=S.players[B.pid]||S.players[0];
+function rBeat(){const st=bSet(),p=S.players[B.pid]||S.players[0];
   app.innerHTML=bar()+`<section class="band f-violet">${aura(['#0a0a0a','#fff'],6)}<div class="wrap" style="position:relative"><div data-strip></div>
   <div class="two" style="margin-top:20px"><div><h2>Dis-le en rythme</h2><p style="font-weight:600;max-width:46ch">Le joueur dit chaque mot pile sur le temps, case après case. Les mots se ressemblent et ça accélère à chaque niveau. Les autres jugent !</p>
-   <div class="bstage"><div class="row" style="justify-content:space-between"><span class="pill" id="blvl">Niveau 1 sur ${BLEVELS.length}</span><span class="pill" id="bbpm">${BLEVELS[0]} BPM</span></div>
+   <div class="bstage"><div class="row" style="justify-content:space-between"><span class="pill" id="blvl">Niveau 1 sur ${bLv().length}</span><span class="pill" id="bbpm">${bLv()[0]} BPM</span></div>
    <div class="bgrid" id="bgrid">${bCells(B.shown||bGrid(),-1)}</div><div class="bmsg" id="bmsg">${B.run?'':B.done?'Alors, jusqu\'où ?':'Prêt ?'}</div></div></div>
   <div class="panel" style="background:#0a0a0a;color:#fff">${B.done?`<h3>Jusqu'où ${esc(p.name)} a tenu ?</h3><p class="muted small">${S.pts.beat} points par niveau réussi, +${S.pts.beatPerfect} si tout est parfait.</p>
-     <div class="row">${[0,1,2,3,4,5].map(l=>`<button class="${l===5?'':'line'}" style="${l===5?'background:var(--lime)':''}" data-blvl="${l}">${l===0?'Aucun':l===5?'Les 5, parfait !':l+(l>1?' niveaux':' niveau')}</button>`).join('')}</div>
+     <div class="row">${Array.from({length:bLv().length+1},(_,l)=>l).map(l=>{const L=bLv().length;return `<button class="${l===L?'':'line'}" style="${l===L?'background:var(--lime)':''}" data-blvl="${l}">${l===0?'Aucun':l===L?`Les ${L}, parfait !`:l+(l>1?' niveaux':' niveau')}</button>`}).join('')}</div>${PR?'<p class="note">Entraînement : ces points ne comptent pas.</p>':''}
      <button class="line" data-act="bagain" style="margin-top:12px">Recommencer sans compter</button>`
    :`<h3>À qui le tour ?</h3><div class="row" style="margin:10px 0 16px">${S.players.map((q,i)=>`<button class="${i===B.pid?'':'line'}" style="${i===B.pid?`background:${okCol(q.color)}`:''}" data-bpid="${i}">${esc(q.name)}</button>`).join('')}</div>
    <label style="display:block">Série de mots<select id="bset">${BSETS.map((s,i)=>`<option value="${i}" ${i===B.set?'selected':''}>${esc(s.n)}</option>`).join('')}</select></label>
    <div class="bwords">${st.w.map(([t,e])=>`<div><span>${e}</span><b>${esc(t)}</b></div>`).join('')}</div>
    <label class="row" style="margin:12px 0;font-weight:700;cursor:pointer"><input type="checkbox" id="blab" ${B.labels?'checked':''} style="width:22px;height:22px">Afficher les mots pendant le jeu (plus facile)</label>
-   <div class="row">${B.run?'<button style="background:var(--red)" data-act="bstop">Arrêter</button>':'<button style="background:var(--lime)" data-act="bstart">C\'est parti !</button><button class="line" data-act="brand">Série au hasard</button>'}</div>
+   <div class="row">${B.run?'<button style="background:var(--red)" data-act="bstop">Arrêter</button>':'<button style="background:var(--lime)" data-act="bstart">C\'est parti !</button><button class="line" data-act="brand">Série au hasard</button><button class="line" data-act="bprac">Manche d\'entraînement (2 niveaux lents)</button>'}</div>
    <label style="display:block;margin-top:12px" class="small">Le son arrive en retard sur l'image ? (enceinte Bluetooth, télé)<select id="blat">${[0,100,200,300,400].map(v=>`<option value="${v}" ${(S.blat||0)===v?'selected':''}>${v?'Décaler les images de '+v+' ms':'Pas de décalage'}</option>`).join('')}</select></label>
    <p class="note" style="margin-top:10px">Montez le son : chaque « toc » fort = une nouvelle image. 4 temps pour se préparer, puis 8 cases par niveau.</p>`}</div></div></div></section>`;
   refreshScores()}
 function bNoise(){const n=AC.createBuffer(1,AC.sampleRate*.1,AC.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return n}
 function startBeat(){
   try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}
-  const ev=[],grids=BLEVELS.map(bGrid),nodes=[];let t=bclock()+.35;
+  const LV=bLv(),ev=[],grids=LV.map(bGrid),nodes=[];let t=bclock()+.35;
   const NB=AC?bNoise():null;let MS=null;if(AC){const cp=AC.createDynamicsCompressor();MS=AC.createGain();MS.gain.value=.7;MS.connect(cp);cp.connect(AC.destination)}let beatN=0;
   const CH=[[523.3,659.3,784],[493.9,587.3,784],[440,523.3,659.3],[440,523.3,698.5]],ROOT=[130.8,98,110,87.3],PAT=[0,1,2,1];
   const kick=(t,acc)=>{if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(acc?180:165,t);o.frequency.exponentialRampToValueAtTime(45,t+.16);g.gain.setValueAtTime(1,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g);g.connect(MS);o.start(t);o.stop(t+.25);nodes.push(o)};
@@ -1230,19 +1249,19 @@ function startBeat(){
     note(t,c[PAT[pos]]*2,spb*.6,'sine',.11);note(t+spb/2,c[(PAT[pos]+1)%3]*2,spb*.4,'sine',.035);
     if(pos===0)c.forEach(f=>note(t,f,spb*1.8,'triangle',.05));
     beatN++};
-  let spb=60/BLEVELS[0];
+  let spb=60/LV[0];
   for(let k=0;k<4;k++){ev.push({t,type:'count',n:4-k,lvl:0});beat(t,spb,k===0);note(t,k===3?2093:1568,.12,'sine',.12);t+=spb}
-  BLEVELS.forEach((bpm,l)=>{spb=60/bpm;
+  LV.forEach((bpm,l)=>{spb=60/bpm;
     if(l>0)for(let k=0;k<4;k++){ev.push({t,type:'show',n:4-k,lvl:l});beat(t,spb,k===0);t+=spb}
     for(let k=0;k<8;k++){ev.push({t,type:'step',lvl:l,idx:k});beat(t,spb,k%4===0);t+=spb}});
   ev.push({t,type:'end'});
-  B.run={ev,grids,nodes,last:-1};B.done=false;B.shown=grids[0];rBeat();requestAnimationFrame(bLoop)}
+  B.run={ev,grids,nodes,last:-1,lv:LV};B.done=false;B.shown=grids[0];rBeat();requestAnimationFrame(bLoop)}
 function bLoop(){const R=B.run;if(!R||view!=='beat')return stopBeat(true);
   const now=bclock()-(AC?(AC.outputLatency||AC.baseLatency||0):0)-(S.blat||0)/1000;let i=R.last;while(i+1<R.ev.length&&R.ev[i+1].t<=now)i++;
   if(i!==R.last){R.last=i;const e=R.ev[i];
     if(e.type==='end'){B.run=null;B.done=true;B.shown=R.grids[R.grids.length-1];rBeat();confetti(120);return}
     const g=$('#bgrid'),m=$('#bmsg'),lv=$('#blvl'),bp=$('#bbpm');if(!g)return stopBeat(true);
-    B.shown=R.grids[e.lvl];lv.textContent=`Niveau ${e.lvl+1} sur ${BLEVELS.length}`;bp.textContent=BLEVELS[e.lvl]+' BPM';
+    B.shown=R.grids[e.lvl];lv.textContent=`Niveau ${e.lvl+1} sur ${R.lv.length}`;bp.textContent=R.lv[e.lvl]+' BPM';
     g.innerHTML=bCells(R.grids[e.lvl],e.type==='step'?e.idx:-1);
     m.textContent=e.type==='count'?String(e.n):e.type==='show'?(e.n===4?'Plus vite !':String(e.n)):'';
     m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop')}
@@ -1302,7 +1321,7 @@ function renderPhone(){
     P.pv=g0.pv;if(P.pid!=null&&g0.names[P.pid]!=null)P.myN=g0.names[P.pid]}
   const g=P.g,me=P.pid!=null&&g&&g.names[P.pid]!=null;
   const col=me?okCol(g.cols[P.pid]):'#ff2e4c',myP={photo:P.photo,color:col};
-  const head=me&&!P.editing?`<div class="head" style="--c:${col}"><span class="av">${pic(myP)}</span><b style="flex:1">${esc(g.names[P.pid])}</b><span class="pill" style="background:${col};color:#000">${(Number(g.sc?.[P.pid])||0).toLocaleString('fr-FR')}</span><button class="line" data-act="editme" style="min-height:38px;padding:4px 14px;font-size:14px">Modifier</button></div>`:'';
+  const head=me&&!P.editing?`<div class="head" style="--c:${col}"><span class="av">${pic(myP)}</span><b style="flex:1">${esc(g.names[P.pid])}${g.pr?' <span class="pill" style="background:var(--gold);color:#000;font-size:12px">Essai</span>':''}</b><span class="pill" style="background:${col};color:#000">${(Number(g.sc?.[P.pid])||0).toLocaleString('fr-FR')}</span><button class="line" data-act="editme" style="min-height:38px;padding:4px 14px;font-size:14px">Modifier</button></div>`:'';
   const wrapP=(cls,body)=>`<div class="phone ${cls}">${head}<div class="body">${aura(['#0a0a0a','#fff'],2)}<div style="position:relative">${body}</div></div></div>`;
   if(!net||!g){app.innerHTML=wrapP('f-red',`<div class="pbig">Xmas Game Night</div><p style="font-weight:700">${esc(net?'En attente du grand écran…':netStatus)}</p>${P.code?'':'<button class="line" data-act="host">Ceci est le grand écran</button>'}`);return}
   if(P.pid==null||!me){app.innerHTML=wrapP('f-red',`<div class="pbig">Qui êtes-vous ?</div><div style="margin-top:18px">${g.names.map((n,i)=>{const tk=g.taken?.includes(i);return `<button class="plrow" data-me="${i}" style="width:100%;text-align:left;background:#0a0a0a;color:#fff;--c:${okCol(g.cols[i])}" ${tk?'disabled':''}><span class="av">${face(okCol(g.cols[i]))}</span><span class="nm">${esc(n)}</span>${tk?'<span class="small">déjà pris</span>':''}</button>`}).join('')}</div>`);return}
@@ -1333,7 +1352,7 @@ document.addEventListener('click',async e=>{
   if(d.lvl){selLvl=+d.lvl;rTrivia();return}
   if(d.cat){selCats.has(d.cat)?selCats.delete(d.cat):selCats.add(d.cat);if(!selCats.size)selCats.add(d.cat);rTrivia();return}
   if(d.bpid!=null){B.pid=+d.bpid;rBeat();return}
-  if(d.blvl!=null){const l=+d.blvl,pts=l*S.pts.beat+(l===BLEVELS.length?S.pts.beatPerfect:0);if(pts)award(B.pid,pts,'Dis-le en rythme','beat');if(l===BLEVELS.length){confetti(220);sleigh()}else if(l)ding();else buzz();B.done=false;B.pid=(B.pid+1)%S.players.length;rBeat();return}
+  if(d.blvl!=null){const l=+d.blvl,L=bLv().length,pts=l*S.pts.beat+(l===L?S.pts.beatPerfect:0);if(pts)award(B.pid,pts,'Dis-le en rythme','beat');if(l===L){confetti(220);sleigh()}else if(l)ding();else buzz();B.done=false;if(PR)PR=false;else B.pid=(B.pid+1)%S.players.length;rBeat();return}
   if(d.side){H.side=d.side;H.cat=null;rHit();return}
   if(d.right!=null){const i=+d.right;H.right=H.right.includes(i)?H.right.filter(x=>x!==i):[...H.right,i];rHit();return}
   if(d.bingo!=null){const i=+d.bingo;if(await ask(`${S.players[i].name} a-t-il complété une ligne ?`)){award(i,S.pts.bingo,'Bingo Hitster','bingo');confetti(220);sleigh();rHit()}return}
@@ -1376,7 +1395,11 @@ document.addEventListener('click',async e=>{
    case 'wagain':W={phase:'setup'};render();break;
    case 'wquit':if(await ask('Arrêter cette partie ? Les points déjà marqués restent.')){clearInterval(wTimer);W={phase:'setup'};render()}break;
    case 'fdone':fDone();break;
-   case 'bstart':startBeat();break;
+   case 'bstart':PR=false;startBeat();break;
+   case 'bprac':pracBeat();break;
+   case 'tprac':pracTrivia();break;
+   case 'fprac':pracFeud();break;
+   case 'wprac':pracWord();break;
    case 'bstop':stopBeat();break;
    case 'bagain':B.done=false;rBeat();break;
    case 'brand':B.set=Math.random()*BSETS.length|0;B.shown=null;rBeat();break;
