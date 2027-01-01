@@ -195,6 +195,16 @@ dialog::backdrop{background:#000c}
 .bc.on{background:var(--gold);color:#000;transform:scale(1.08);box-shadow:0 0 0 4px #fff}
 .bmsg{font-family:Unbounded;font-weight:900;font-size:clamp(30px,5vw,56px);text-align:center;min-height:1.3em;margin-top:10px;color:var(--lime)}
 .bwords{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}.bwords div{background:#ffffff14;border-radius:16px;padding:10px 4px;text-align:center}.bwords span{font-size:36px;display:block}.bwords b{font-size:15px}
+.gbox{position:relative;background:#9fd8f5;color:#000;overflow:hidden}.gbox p{font-weight:800;padding:20px}
+.grev{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px}.grev .gbox{height:min(56vh,620px);border-radius:28px}.grev figure{margin:0}.grev img{width:100%;max-height:50vh;object-fit:cover;border-radius:28px;display:block}.grev figcaption{font-size:12px;color:var(--mut);margin-top:6px;overflow-wrap:anywhere}
+@media(max-width:860px){.grev{grid-template-columns:1fr}}
+.gshot{margin-top:14px;border-radius:28px;overflow:hidden;background:#1a1a1a}.gshot img{display:block;width:100%;height:min(62vh,720px);object-fit:contain}
+.gpin{width:46px;height:56px;pointer-events:none}.gpin span{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;overflow:hidden;border:4px solid var(--c);background:var(--c);box-shadow:0 0 0 2px #0a0a0a;font-size:24px;position:relative;z-index:1}.gpin span img,.gpin span svg{width:100%;height:100%;object-fit:cover;display:block}
+.gpin::after{content:"";position:absolute;left:50%;bottom:0;width:14px;height:14px;background:#0a0a0a;transform:translateX(-50%) rotate(45deg) scale(.9)}.gpin.tgt{z-index:3}.gpin.tgt span{animation:pop .5s ease-out;border-color:var(--gold);background:#fff}
+.gph{height:100vh;height:100dvh;min-height:0;position:relative}.gph .gbox{flex:1;min-height:0}.gph.done .gbox{filter:saturate(.45)}
+.gthumb{position:absolute;right:10px;top:76px;z-index:5;width:42vw;max-width:220px;min-height:0;padding:0;border-radius:16px;overflow:hidden;border:3px solid #fff;background:#0a0a0a;box-shadow:0 6px 20px #0006}.gthumb img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.gthumb.big{inset:0;width:100%;max-width:none;height:100%;border:0;border-radius:0;z-index:20}.gthumb.big img{height:100%;aspect-ratio:auto;object-fit:contain}
+.gfoot{display:flex;align-items:center;gap:14px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bk)}.gfoot .disp{font-size:30px;min-width:64px}.gfoot button{flex:1;min-height:54px;background:var(--lime);font-size:18px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -208,7 +218,7 @@ dialog::backdrop{background:#000c}
 /* ================= state ================= */
 const PAL=[['Rouge','#ff2e4c'],['Citron vert','#c6f432'],['Bleu glacier','#7fd6ff'],['Rose','#ff7eb6'],['Or','#ffc42e'],['Violet','#b59cff']];
 const DEF={players:[{name:'Joueur 1',color:'#ff2e4c',score:0},{name:'Joueur 2',color:'#c6f432',score:0},{name:'Joueur 3',color:'#7fd6ff',score:0},{name:'Joueur 4',color:'#ff7eb6',score:0}],
-  log:[],sound:true,myqs:'',pts:{triv:500,trivBonus:500,hit:200,bingo:1000,beat:150,beatPerfect:500,feud:10,feudTop:200,word:400,wordTry:100,wordSpeed:500},fast:null,code:null};
+  log:[],sound:true,myqs:'',pts:{triv:500,trivBonus:500,hit:200,bingo:1000,beat:150,beatPerfect:500,feud:10,feudTop:200,word:400,wordTry:100,wordSpeed:500,geo:500,geoWin:500},fast:null,code:null};
 let S,view='home',T={phase:null},H={side:'A',cat:null,rot:0,end:0,right:[]},Qn='';
 let room=null,peers=[],isPhone=location.hash==='#play',net=null,netStatus='Connexion…',started=false,bcT=null;
 let P={pid:null,g:null,lastQid:null,a:null,cf:null,photo:null,name:'',code:null,editing:false};
@@ -298,7 +308,13 @@ const EN={
 "Qui a brûlé la dinde en 2019 ? | Tonton Gérard | Mamie | Le chien | Personne":"Who burnt the turkey in 2019? | Uncle Gerry | Grandma | The dog | Nobody","Nom du jeu, par ex. Mimes":"Game name, e.g. Charades",
 "Langue":"Language","Langue de la soirée":"Language for the night","Le français et l'anglais ont chacun leurs propres questions, sondages, mots et séries de rythme. Les téléphones suivent automatiquement.":"French and English each have their own questions, surveys, words and rhythm sets. Phones follow automatically.",
 "Changer de langue arrête la partie en cours. Continuer ?":"Changing the language stops the current game. Continue?",
-"Les deux":"Both"
+"Les deux":"Both",
+"Où est-ce ?":"Where is it?","Une photo, une carte du monde. Posez votre épingle : la plus proche gagne.":"One photo, one world map. Drop your pin: the closest wins.",
+"Facile : lieux célèbres":"Easy: famous places","Difficile : ouvrez l'œil":"Hard: look closely","Nombre de photos":"Number of photos","Temps par photo":"Time per photo","Lancer la partie":"Start the game",
+"Révéler le lieu":"Reveal the place","Photo suivante":"Next photo","Pas d'épingle":"No pin","le plus proche !":"the closest!","Le plus proche !":"The closest!","Position validée ✓":"Pin locked in ✓","Ajuste son épingle…":"Adjusting their pin…","Cherche sur la carte…":"Searching the map…",
+"Chargement de la carte…":"Loading the map…","Agrandir la photo":"Enlarge the photo","Photo à situer":"Photo to locate","Validé ! Attendez les autres":"Locked in! Wait for the others","Valider ma position":"Lock in my pin","Touchez la carte":"Tap the map",
+"La carte n'a pas chargé. Vérifiez internet et rechargez la page.":"The map didn't load. Check the internet and reload the page.","La carte n'a pas chargé, mais les distances sont justes.":"The map didn't load, but the distances are right.",
+"Où est-ce ? : précision max":"Where is it?: max accuracy","Où est-ce ? : bonus le plus proche":"Where is it?: closest bonus","Le GPS humain":"The human GPS"
 };
 const pl=(n,one,many)=>String(n).replace(/\D/g,'')==='1'?one:many;
 const ordEN=n=>n+(n%10===1&&n%100!==11?'st':n%10===2&&n%100!==12?'nd':n%10===3&&n%100!==13?'rd':'th');
@@ -313,7 +329,9 @@ const ENX=[
 [/^Essai (\d+) sur (\d+)$/,'Try $1 of $2'],
 [/^(\d+) niveaux?$/,(m,a)=>`${a} ${pl(a,'level','levels')}`],[/^Les (\d+), parfait !$/,'All $1, perfect!'],[/^Niveau (\d+) sur (\d+)$/,'Level $1 of $2'],
 [/^(\d+) réponses? envoyées?$/,(m,a)=>`${a} ${pl(a,'answer','answers')} sent`],
-[/^(\d+) manches$/,'$1 rounds'],[/^(\d+) mots$/,'$1 words'],[/^(\d+) secondes$/,'$1 seconds'],[/^(\d+) minutes$/,'$1 minutes'],
+[/^(\d+) manches$/,'$1 rounds'],[/^(\d+) mots$/,'$1 words'],[/^(\d+) photos$/,'$1 photos'],[/^Photo (\d+) sur (\d+)$/,'Photo $1 of $2'],[/^(\d+) photos\. Celles déjà jouées reviennent en dernier\.$/,'$1 photos. Ones already played come back last.'],
+[/^(.+) points à pointer la carte du doigt\. Ne se perd jamais, paraît-il\.$/,'$1 points from pointing at a map. Never gets lost, apparently.'],
+[/^Une photo prise quelque part dans le monde\. Chacun pose son épingle sur la carte de son téléphone\. Jusqu'à (.+) points selon la précision, et (.+) points de bonus pour l'épingle la plus proche\.$/,'A photo taken somewhere in the world. Everyone drops a pin on their phone\'s map. Up to $1 points for accuracy, plus $2 bonus points for the closest pin.'],[/^(\d+) secondes$/,'$1 seconds'],[/^(\d+) minutes$/,'$1 minutes'],
 [/^(.+) points par niveau réussi, \+(.+) si tout est parfait\.$/,'$1 points per level passed, +$2 if everything is perfect.'],
 [/^(\d+)(?:re|e) place$/,(m,a)=>ordEN(+a)+' place'],
 [/^(.+) moments de gloire\. (.+) points distribués\. Voyons qui a fait quoi\.$/,'$1 moments of glory. $2 points handed out. Let\'s see who did what.'],
@@ -714,6 +732,7 @@ function hostState(){
   if(view==='hitster')g.ph='hit';
   if(view==='feud'&&F.phase&&F.phase!=='setup')Object.assign(g,fState());
   if(view==='word'&&W.phase&&W.phase!=='setup')Object.assign(g,wState());
+  if(view==='geo'&&G.phase&&G.phase!=='setup')Object.assign(g,gState());
   return g}
 function broadcast(){if(isPhone||!net)return;clearTimeout(bcT);bcT=setTimeout(()=>{try{net.send(hostState())}catch(_){}},30)}
 function onPlayerMsg(m,id){
@@ -723,9 +742,10 @@ function onPlayerMsg(m,id){
     if(okPhoto(m.photo)&&m.photo!==p.photo){p.photo=m.photo;ch=true}
     for(const k in phones)if(phones[k]===id&&+k!==pid){delete phones[k];ch=true}
     if(phones[pid]!==id){phones[pid]=id||true;ch=true}
-    if(ch){save();if(view==='players')rPlayers();else refreshScores();if(view==='trivia')renderWho();if(view==='feud')fWho();if(view==='word')wWho();broadcast()}}
+    if(ch){save();if(view==='players')rPlayers();else refreshScores();if(view==='trivia')renderWho();if(view==='feud')fWho();if(view==='word')wWho();if(view==='geo')gWho();broadcast()}}
   if((m.t==='fa'||m.t==='fv')&&view==='feud'){fOnMsg(m,pid);return}
   if(m.t==='wg'&&view==='word'){wOnMsg(m,pid);return}
+  if(m.t==='gp'&&view==='geo'){gOnMsg(m,pid);return}
   if(m.t==='ans'&&view==='trivia'&&T.phase==='q'&&m.qid===T.qid&&Number.isInteger(m.a)&&m.a>=0&&m.a<4&&!T.ans[pid]){
     T.ans[pid]={a:m.a,ms:Date.now()-T.start,ph:1};tone([1200],.08,'sine');renderWho();
     if(Object.keys(T.ans).length>=S.players.length)setTimeout(reveal,600)}}
@@ -771,7 +791,7 @@ function sendMe(){if(net&&P.pid!=null)net.send({t:'me',pid:P.pid,name:P.name||un
 function sendAns(){if(net&&P.pid!=null)net.send({t:'ans',pid:P.pid,qid:P.lastQid,a:P.a})}
 function drawQR(){document.querySelectorAll('.qrc').forEach(el=>{if(typeof qrcode!=='function')return;const q=qrcode(0,'M');q.addData(joinURL());q.make();el.innerHTML=q.createSvgTag({cellSize:5,margin:1,scalable:true})})}
 
-function roomPhoneNet(){net={kind:'room',send:m=>{if(m.t==='me')room.presence({r:'p',pid:m.pid,name:m.name||null});if(m.t==='ans')room.presence({r:'p',pid:m.pid,qid:m.qid,a:m.a});if(m.t==='fa')room.presence({r:'p',pid:m.pid,fq:m.qid,fl:m.list,fd:!!m.done});if(m.t==='fv')room.presence({r:'p',pid:m.pid,vid:m.vid,vy:m.y});if(m.t==='wg')room.presence({r:'p',pid:m.pid,wq:m.qid,wk:m.k,ww:m.w})}}}
+function roomPhoneNet(){net={kind:'room',send:m=>{if(m.t==='me')room.presence({r:'p',pid:m.pid,name:m.name||null});if(m.t==='ans')room.presence({r:'p',pid:m.pid,qid:m.qid,a:m.a});if(m.t==='fa')room.presence({r:'p',pid:m.pid,fq:m.qid,fl:m.list,fd:!!m.done});if(m.t==='fv')room.presence({r:'p',pid:m.pid,vid:m.vid,vy:m.y});if(m.t==='wg')room.presence({r:'p',pid:m.pid,wq:m.qid,wk:m.k,ww:m.w});if(m.t==='gp')room.presence({r:'p',pid:m.pid,gq:m.qid,ga:m.lat,go:m.lng,gd:!!m.done})}}}
 async function startRoom(){
   try{room=await claude.use('room')}catch(e){room=null}
   if(!room){netStatus='Ici, les téléphones doivent être connectés à Claude.';render();return}
@@ -781,17 +801,17 @@ async function startRoom(){
     if(isPhone){const h=peers.find(p=>!p.sameTab&&p.presence?.r==='h');P.g=h?h.presence.g:null;renderPhone();return}
     for(const k in phones)delete phones[k];
     for(const p of peers){const pr=p.presence||{};if(p.sameTab||pr.r!=='p')continue;
-      onPlayerMsg({t:'me',pid:pr.pid,name:pr.name},p.peer);if(pr.qid)onPlayerMsg({t:'ans',pid:pr.pid,qid:pr.qid,a:pr.a});if(pr.fq)onPlayerMsg({t:'fa',pid:pr.pid,qid:pr.fq,list:pr.fl,done:pr.fd});if(pr.vid)onPlayerMsg({t:'fv',pid:pr.pid,vid:pr.vid,y:pr.vy});if(pr.wq)onPlayerMsg({t:'wg',pid:pr.pid,qid:pr.wq,k:pr.wk,w:pr.ww})}
-    refreshScores();if(view==='trivia')renderWho();if(view==='feud')fWho();if(view==='word')wWho();if(ch.joined.length)broadcast()
+      onPlayerMsg({t:'me',pid:pr.pid,name:pr.name},p.peer);if(pr.qid)onPlayerMsg({t:'ans',pid:pr.pid,qid:pr.qid,a:pr.a});if(pr.fq)onPlayerMsg({t:'fa',pid:pr.pid,qid:pr.fq,list:pr.fl,done:pr.fd});if(pr.vid)onPlayerMsg({t:'fv',pid:pr.pid,vid:pr.vid,y:pr.vy});if(pr.wq)onPlayerMsg({t:'wg',pid:pr.pid,qid:pr.wq,k:pr.wk,w:pr.ww});if(pr.gq)onPlayerMsg({t:'gp',pid:pr.pid,qid:pr.gq,lat:pr.ga,lng:pr.go,done:pr.gd})}
+    refreshScores();if(view==='trivia')renderWho();if(view==='feud')fWho();if(view==='word')wWho();if(view==='geo')gWho();if(ch.joined.length)broadcast()
   },()=>{room=null;net=null});
   render();broadcast()}
 
 /* ================= views ================= */
 const app=$('#app');
-function bar(){return `<div class="top"><div class="wrap"><button class="logo" data-go="home">XMAS GAME NIGHT ’26</button>${PR&&['trivia','beat','feud','word'].includes(view)?'<span class="pill" style="background:var(--gold);color:#000;margin-left:12px">Entraînement · points non comptés</span>':''}<span class="sp"></span><button class="line" data-go="players">Joueurs</button><button class="line" data-act="sound">${S.sound?'Son activé':'Son coupé'}</button><button class="line" data-go="settings">Réglages</button></div></div>`}
-function go(v){if(PR&&v!==view)leavePractice();if(B.run&&v!=='beat')stopBeat(true);if(v!=='feud'&&typeof fMusicStop==='function')fMusicStop();view=v;if(v==='trivia'&&!T.phase)T.phase='setup';if(v==='feud'&&!F.phase)F.phase='setup';if(v==='word'&&!W.phase)W.phase='setup';render();scrollTo(0,0)}
+function bar(){return `<div class="top"><div class="wrap"><button class="logo" data-go="home">XMAS GAME NIGHT ’26</button>${PR&&['trivia','beat','feud','word','geo'].includes(view)?'<span class="pill" style="background:var(--gold);color:#000;margin-left:12px">Entraînement · points non comptés</span>':''}<span class="sp"></span><button class="line" data-go="players">Joueurs</button><button class="line" data-act="sound">${S.sound?'Son activé':'Son coupé'}</button><button class="line" data-go="settings">Réglages</button></div></div>`}
+function go(v){if(PR&&v!==view)leavePractice();if(B.run&&v!=='beat')stopBeat(true);if(v!=='feud'&&typeof fMusicStop==='function')fMusicStop();view=v;if(v==='trivia'&&!T.phase)T.phase='setup';if(v==='feud'&&!F.phase)F.phase='setup';if(v==='word'&&!W.phase)W.phase='setup';if(v==='geo'&&!G.phase)G.phase='setup';render();scrollTo(0,0)}
 function render(){if(isPhone){renderPhone();return}
-  ({home:rHome,trivia:rTrivia,hitster:rHit,quick:rQuick,beat:rBeat,feud:rFeud,word:rWord,players:rPlayers,settings:rSettings}[view]||rHome)();broadcast()}
+  ({home:rHome,trivia:rTrivia,hitster:rHit,quick:rQuick,beat:rBeat,feud:rFeud,word:rWord,geo:rGeo,players:rPlayers,settings:rSettings}[view]||rHome)();broadcast()}
 function joinBox(){
   if(net?.kind==='p2p')return `<div class="qr"><div class="code qrc">Chargement du code…</div><b>Scannez pour jouer</b><small>Aucun compte nécessaire. Ou ouvrez ${esc(joinURL())}</small></div>`;
   return `<div class="qr"><b style="margin-top:0">Téléphones</b><p class="small">${esc(netStatus==='ready'?'Les téléphones connectés à Claude peuvent ouvrir cette page et toucher « Jouer sur ce téléphone ».':netStatus)}</p>${room?'<button class="line" data-act="phone" style="color:#fff">Jouer sur ce téléphone</button>':''}</div>`}
@@ -807,6 +827,7 @@ function rHome(){const total=S.players.reduce((a,p)=>a+p.score,0);
    <button class="game f-violet" data-go="beat"><h3>Dis-le en rythme</h3><p>Une grille d'images, un beat qui accélère et des mots qui se ressemblent. Ne vous emmêlez pas !</p><span class="go">Jouer →</span></button>
    <button class="game f-gold" data-go="feud"><h3>Le grand sondage</h3><p>Six réponses cachées. Devinez ce que tout le monde a répondu, chacun sur son téléphone.</p><span class="go">Jouer →</span></button>
    <button class="game f-ice" data-go="word"><h3>Le mot mystère</h3><p>Un mot de 5 lettres, 6 essais, tout le monde en même temps. Le plus rapide gagne le plus.</p><span class="go">Jouer →</span></button>
+   <button class="game f-red" data-go="geo"><h3>Où est-ce ?</h3><p>Une photo, une carte du monde. Posez votre épingle : la plus proche gagne.</p><span class="go">Jouer →</span></button>
    <div class="game soon"><h3>Bientôt</h3><p>De la place pour les prochains jeux.</p></div></div></div></section>
   <section class="band" style="padding-top:0"><div class="wrap"><div class="panel"><div class="row" style="justify-content:space-between"><h3>Fil des points</h3><button class="line" data-act="undo" ${S.log.length?'':'disabled'}>Annuler le dernier</button></div>
   <div class="log">${S.log.slice(0,40).map(l=>`<div><b>${esc(S.players[l.pid]?.name)}</b><span class="muted">${esc(l.why)}</span><b>${l.pts>0?'+':''}${l.pts}</b></div>`).join('')||'<div class="muted">Pas encore de points. Que les jeux commencent !</div>'}</div></div></div></section>`;
@@ -833,8 +854,8 @@ let PW=['poche','vitre','tapis','ferme','bulle'];
 const bSet=()=>PR?PBSET:BSETS[B.set],bLv=()=>PR?PBLEVELS:BLEVELS;
 const pracBtn=act=>`<button class="line" data-act="${act}">Manche d'entraînement</button>`;
 const pracNote='<p class="note">La manche d\'entraînement est très courte, avec ses propres questions, et ne compte pas de points.</p>';
-function leavePractice(){PR=false;clearInterval(timerId);clearInterval(fTimer);clearTimeout(fRevT);clearTimeout(fVoteT);clearInterval(wTimer);if(typeof fMusicStop==='function')fMusicStop();if(B.run)stopBeat(true);
-  T={phase:null};F={phase:null};W={phase:null};B.done=false}
+function leavePractice(){PR=false;clearInterval(timerId);clearInterval(fTimer);clearTimeout(fRevT);clearTimeout(fVoteT);clearInterval(wTimer);clearInterval(gTimer);if(typeof fMusicStop==='function')fMusicStop();if(B.run)stopBeat(true);
+  T={phase:null};F={phase:null};W={phase:null};G={phase:null};B.done=false}
 function pracTrivia(){PR=true;T={phase:'q',secs:20,i:-1,qs:shuffle(PQ).map(([c,q,...o])=>{const opts=shuffle(o);return{c,q,opts,cor:opts.indexOf(o[0])}}),gotTotal:S.players.map(()=>0)};nextQ()}
 function pracFeud(){PR=true;F={phase:'ans',qs:[PFQ[Math.random()*PFQ.length|0]],n:1,i:-1,tot:S.players.map(()=>0),fin:false,only:null,noFin:true};const s0=fSecs;fSecs=45;fNext();fSecs=s0;F.secs=45}
 function pracWord(){PR=true;const s0=wRounds;W={phase:'play',words:[PW[Math.random()*PW.length|0]],n:1,i:-1,tot:S.players.map(()=>0)};wNext();wRounds=s0}
@@ -843,9 +864,9 @@ function pracBeat(){PR=true;B.done=false;startBeat()}
 /* ---------- adding / removing players ----------
    Any game in progress stops (its arrays are sized for the old count). Points already won stay.
    S.pv changes each time so phones can find their player again by name. */
-const inGame=()=>(T.phase&&!['setup','end'].includes(T.phase))||(F.phase&&!['setup','end'].includes(F.phase))||(W.phase&&!['setup','end'].includes(W.phase))||!!B.run;
+const inGame=()=>(T.phase&&!['setup','end'].includes(T.phase))||(F.phase&&!['setup','end'].includes(F.phase))||(W.phase&&!['setup','end'].includes(W.phase))||(G.phase&&!['setup','end'].includes(G.phase))||!!B.run;
 function resetGames(){clearInterval(timerId);clearInterval(fTimer);clearTimeout(fRevT);clearTimeout(fVoteT);if(typeof fMusicStop==='function')fMusicStop();if(B.run)stopBeat(true);
-  clearInterval(wTimer);T={phase:null};F={phase:null};W={phase:null};H.x=null;B.pid=0;B.done=false;S.pv=(S.pv||0)+1}
+  clearInterval(wTimer);clearInterval(gTimer);T={phase:null};F={phase:null};W={phase:null};G={phase:null};H.x=null;B.pid=0;B.done=false;S.pv=(S.pv||0)+1}
 function addPlayer(){if(S.players.length>=8)return;const i=S.players.length,used=S.players.map(p=>p.color);
   let n=i+1;while(S.players.some(p=>p.name==='Joueur '+n))n++;S.players.push({name:'Joueur '+n,color:(PAL.find(x=>!used.includes(x[1]))||PAL[i%PAL.length])[1],score:0});resetGames();save();rPlayers();broadcast();ding();
   setTimeout(()=>{const el=document.querySelector(`[data-name="${i}"]`);if(el){el.focus();el.select()}},50)}
@@ -1310,6 +1331,203 @@ function wKey(k){const g=P.g;if(!g||g.ph!=='wplay'||P.wpend)return;const rows=g.
   else if(P.wt.length<5){P.wt+=k;try{navigator.vibrate&&navigator.vibrate(10)}catch(_){}}
   renderPhone()}
 
+/* ---------- où est-ce ? ----------
+   A photo on the big screen, a world map on each phone, closest pin wins.
+   GEO rows: [photo id, level, lat, lng, French place, English place, photo credit]. Photos live in geo/photos/, sources in geo/CREDITS.md.
+   Map: MapLibre (in geo/) with free OpenFreeMap tiles, no key. If the tiles can't load, geo/world.json (country outlines) is used. */
+const GEO=[
+["p01",1,43.0799,-79.0747,"Chutes du Niagara, Canada et États-Unis","Niagara Falls, Canada and USA","კუ იბერიელი · CC BY-SA 2.5"],
+["p02",1,36.057,-112.143,"Grand Canyon, États-Unis","Grand Canyon, USA","Antoine Taveneaux · CC BY-SA 3.0"],
+["p03",1,37.8199,-122.4783,"Golden Gate, San Francisco, États-Unis","Golden Gate Bridge, San Francisco, USA","Mariordo (Mario Roberto Durán Ortiz) · CC BY-SA 4.0"],
+["p04",2,55.6798,12.5914,"Nyhavn, Copenhague, Danemark","Nyhavn, Copenhagen, Denmark","Johannes Jansson · CC BY 2.5 dk"],
+["p05",2,-25.6953,-54.4367,"Chutes d'Iguazú, Argentine et Brésil","Iguazu Falls, Argentina and Brazil","International Hydropower Association · CC BY 2.0"],
+["p06",1,50.0865,14.4114,"Pont Charles, Prague, Tchéquie","Charles Bridge, Prague, Czechia","David Sedlecký · CC BY-SA 3.0"],
+["p07",2,46.3636,14.0938,"Lac de Bled, Slovénie","Lake Bled, Slovenia","GaryE1981 · CC BY 2.0"],
+["p08",2,16.7984,96.1497,"Pagode Shwedagon, Rangoun, Birmanie","Shwedagon Pagoda, Yangon, Myanmar","Go-Myanmar · CC BY-SA 3.0"],
+["p09",2,37.6283,-112.1677,"Bryce Canyon, États-Unis","Bryce Canyon, USA","Mickey Løgitmark · CC BY 3.0"],
+["p10",1,13.4125,103.867,"Angkor Vat, Cambodge","Angkor Wat, Cambodia","Olaf Tausch · CC BY 3.0"],
+["p11",1,40.7061,-73.9969,"Pont de Brooklyn, New York, États-Unis","Brooklyn Bridge, New York, USA","Yair Haklai · CC BY-SA 3.0"],
+["p12",2,52.9719,-9.4265,"Falaises de Moher, Irlande","Cliffs of Moher, Ireland","Geyo John · CC BY-SA 3.0"],
+["p13",1,43.8791,-103.4591,"Mont Rushmore, États-Unis","Mount Rushmore, USA","Mike Tigas from Spokane, WA, United States · CC BY 2.0"],
+["p14",2,55.2408,-6.5116,"Chaussée des Géants, Irlande du Nord","Giant's Causeway, Northern Ireland","Enrique Íñiguez Rodríguez (Qoan) · CC BY-SA 4.0"],
+["p15",1,51.1789,-1.8262,"Stonehenge, Angleterre","Stonehenge, England","Institute for the Study of the Ancient World from New York,  · CC BY 2.0"],
+["p16",2,13.7437,100.4889,"Wat Arun, Bangkok, Thaïlande","Wat Arun, Bangkok, Thailand","กสิณธร ราชโอรส · CC BY-SA 4.0"],
+["p17",1,36.998,-110.0985,"Monument Valley, États-Unis","Monument Valley, USA","MARELBU · CC BY 3.0"],
+["p18",1,41.9009,12.4833,"Fontaine de Trevi, Rome, Italie","Trevi Fountain, Rome, Italy","wolfgang.mller54 from Niedersachsen /Germany · CC BY 2.0"],
+["p19",1,-33.8568,151.2153,"Opéra de Sydney, Australie","Sydney Opera House, Australia","Steven Byles from Singapore, Singapore · CC BY-SA 2.0"],
+["p20",1,51.5055,-0.0754,"Tower Bridge, Londres, Angleterre","Tower Bridge, London, England","TomasEE · CC BY 3.0"],
+["p21",2,47.3249,1.0703,"Château de Chenonceau, France","Château de Chenonceau, France","xorge · CC BY-SA 2.0"],
+["p22",1,3.1579,101.7116,"Tours Petronas, Kuala Lumpur, Malaisie","Petronas Towers, Kuala Lumpur, Malaysia","Andy Mitchell from Glasgow, UK · CC BY-SA 2.0"],
+["p23",2,29.9355,52.8916,"Persépolis, Iran","Persepolis, Iran","Altra1100 · CC BY-SA 4.0"],
+["p24",2,40.948,-4.1178,"Aqueduc de Ségovie, Espagne","Aqueduct of Segovia, Spain","Carlos Delgado · CC BY-SA 3.0"],
+["p25",1,45.9766,7.6585,"Le Cervin, Suisse","The Matterhorn, Switzerland","qwesy qwesy · CC BY 3.0"],
+["p26",2,29.6578,91.1172,"Palais du Potala, Lhassa, Tibet","Potala Palace, Lhasa, Tibet","Antoine Taveneaux · CC BY-SA 3.0"],
+["p27",2,38.7436,-109.4993,"Delicate Arch, Utah, États-Unis","Delicate Arch, Utah, USA","Kennethhung · CC BY-SA 3.0"],
+["p28",2,-24.7596,15.2925,"Dunes de Sossusvlei, Namibie","Sossusvlei dunes, Namibia","Robur.q · CC BY-SA 4.0"],
+["p29",2,37.7459,-119.5332,"Half Dome, Yosemite, États-Unis","Half Dome, Yosemite, USA","Thomas Wolf, www.foto-tw.de · CC BY-SA 3.0"],
+["p30",1,-13.1631,-72.545,"Machu Picchu, Pérou","Machu Picchu, Peru","Lunaloop · CC BY-SA 4.0"],
+["p31",1,30.3222,35.4515,"Le Trésor, Pétra, Jordanie","The Treasury, Petra, Jordan","Jean Housen · CC BY-SA 3.0"],
+["p32",2,-44.6414,167.8974,"Milford Sound, Nouvelle-Zélande","Milford Sound, New Zealand","Krzysztof Golik · CC BY-SA 4.0"],
+["p33",1,-25.3444,131.0369,"Uluru, Australie","Uluru, Australia","vaka0627 · CC BY 2.0"],
+["p34",2,62.1049,7.094,"Fjord de Geiranger, Norvège","Geirangerfjord, Norway","Ximonic, Simo Räsänen · CC BY-SA 3.0"],
+["p35",2,43.6426,-79.3871,"Tour CN, Toronto, Canada","CN Tower, Toronto, Canada","Maksim Sokolov (maxergon.com) · CC BY-SA 4.0"],
+["p36",2,42.6407,18.1077,"Dubrovnik, Croatie","Dubrovnik, Croatia","August Dominus · CC BY-SA 4.0"],
+["p37",2,40.6664,16.6113,"Matera, Italie","Matera, Italy","Pava · CC BY-SA 3.0 it"],
+["p38",2,42.662,44.6206,"Église de la Trinité de Guerguétie, Géorgie","Gergeti Trinity Church, Georgia","I kynitsky · CC BY-SA 4.0"],
+["p39",1,48.6361,-1.5115,"Mont-Saint-Michel, France","Mont-Saint-Michel, France","Accord14 · CC BY-SA 4.0"],
+["p40",2,34.9671,135.7727,"Sanctuaire Fushimi Inari, Kyoto, Japon","Fushimi Inari Shrine, Kyoto, Japan","baggio4ever · CC BY 3.0"],
+["p41",2,47.6205,-122.3493,"Space Needle, Seattle, États-Unis","Space Needle, Seattle, USA","Jonathan Miske from United States · CC BY-SA 2.0"],
+["p42",1,45.4641,9.1903,"Cathédrale de Milan, Italie","Milan Cathedral, Italy","Irene Grassi from Italy · CC BY-SA 2.0"],
+["p43",2,26.9239,75.8267,"Hawa Mahal, Jaipur, Inde","Hawa Mahal, Jaipur, India","Vishalginodia · CC BY-SA 4.0"],
+["p44",2,44.88,15.616,"Lacs de Plitvice, Croatie","Plitvice Lakes, Croatia","Dennis Jarvis · CC BY-SA 2.0"],
+["p45",1,43.9539,4.805,"Pont d'Avignon, France","Pont d'Avignon, France","Kristallia · CC BY-SA 3.0"],
+["p46",2,-7.6079,110.2038,"Borobudur, Java, Indonésie","Borobudur, Java, Indonesia","CEphoto, Uwe Aranas · CC BY-SA 3.0"],
+["p47",2,38.6916,-9.216,"Tour de Belém, Lisbonne, Portugal","Belém Tower, Lisbon, Portugal","Kent Wang from London, United Kingdom · CC BY-SA 2.0"],
+["p48",1,40.4319,116.5704,"Grande Muraille, Mutianyu, Chine","Great Wall, Mutianyu, China","Ronnie Macdonald from Chelmsford, United Kingdom · CC BY 2.0"],
+["p49",2,41.0256,28.9742,"Tour de Galata, Istanbul, Turquie","Galata Tower, Istanbul, Turkey","qwesy qwesy · CC BY 3.0"],
+["p50",1,52.5163,13.3777,"Porte de Brandebourg, Berlin, Allemagne","Brandenburg Gate, Berlin, Germany","G Da · CC BY-SA 3.0"],
+["p51",2,36.7408,-5.166,"Pont neuf de Ronda, Espagne","Puente Nuevo, Ronda, Spain","Zeisterre · CC BY-SA 3.0"],
+["p52",2,43.2061,2.364,"Cité de Carcassonne, France","Carcassonne, France","Txllxt TxllxT · CC BY-SA 4.0"],
+["p53",1,45.438,12.3359,"Pont du Rialto, Venise, Italie","Rialto Bridge, Venice, Italy","Mister No · CC BY 3.0"],
+["p54",2,39.7217,21.6306,"Météores, Grèce","Meteora, Greece","photosiotas · CC BY-SA 4.0"],
+["p55",2,-38.6621,143.1051,"Les Douze Apôtres, Australie","The Twelve Apostles, Australia","Antonov14 · CC BY-SA 3.0"],
+["p56",2,25.7382,32.6066,"Temple d'Hatchepsout, Louxor, Égypte","Temple of Hatshepsut, Luxor, Egypt","Apodemus · CC BY-SA 2.5"],
+["p57",2,37.9238,29.1233,"Pamukkale, Turquie","Pamukkale, Turkey","HALUK COMERTEL · CC BY 3.0"],
+["p58",2,27.4919,89.3633,"Monastère de Taktshang, Bhoutan","Tiger's Nest Monastery, Bhutan","Prabina Karki · CC BY-SA 4.0"],
+["p59",2,58.9863,6.1904,"Preikestolen, Norvège","Preikestolen, Norway","Leo-setä · CC BY 2.0"],
+["p60",2,44.5251,-110.8382,"Grand Prismatic Spring, Yellowstone, États-Unis","Grand Prismatic Spring, Yellowstone, USA","Clément Bardot · CC BY-SA 4.0"],
+["p61",1,29.9773,31.1325,"Pyramides de Gizeh, Égypte","Pyramids of Giza, Egypt","Ricardo Liberato · CC BY-SA 2.0"],
+["p62",1,-27.1258,-109.2769,"Île de Pâques, Chili","Easter Island, Chile","Arian Zwegers · CC BY 2.0"],
+["p63",2,37.5796,126.977,"Palais Gyeongbokgung, Séoul, Corée du Sud","Gyeongbokgung Palace, Seoul, South Korea","Frank Schulenburg (1969–) · CC BY-SA 4.0"],
+["p64",1,1.2834,103.8607,"Marina Bay Sands, Singapour","Marina Bay Sands, Singapore","Marcin Konsek · CC BY-SA 4.0"],
+["p65",2,35.0394,135.7292,"Pavillon d'or, Kyoto, Japon","Golden Pavilion, Kyoto, Japan","Roxanne Fitzwilliam · CC BY-SA 4.0"],
+["p66",2,34.8394,134.6939,"Château de Himeji, Japon","Himeji Castle, Japan","Francisco Anzola · CC BY 3.0"],
+["p67",2,7.957,80.7603,"Rocher de Sigiriya, Sri Lanka","Sigiriya Rock, Sri Lanka","TravelingOtter · CC BY-SA 2.0"],
+["p68",2,21.1708,94.8678,"Bagan, Birmanie","Bagan, Myanmar","Jakub Hałun · CC BY-SA 4.0"],
+["p69",1,37.9715,23.7267,"Parthénon, Athènes, Grèce","Parthenon, Athens, Greece","Larry from Charlottetown, PEI, Canada · CC BY 2.0"],
+["p70",2,-20.2507,44.4194,"Allée des baobabs, Madagascar","Avenue of the Baobabs, Madagascar","Heinonlein · CC BY-SA 4.0"],
+["p71",2,39.6547,66.9757,"Place du Régistan, Samarcande, Ouzbékistan","Registan Square, Samarkand, Uzbekistan","Aleksandr Zykov from Russia · CC BY-SA 2.0"],
+["p72",2,13.9054,-4.5552,"Grande mosquée de Djenné, Mali","Great Mosque of Djenné, Mali","upyernoz from Haverford, USA · CC BY 2.0"],
+["p73",2,-20.1338,-67.4891,"Salar d'Uyuni, Bolivie","Salar de Uyuni, Bolivia","rodoluca · CC BY-SA 3.0"],
+["p74",2,36.42,25.43,"Santorin, Grèce","Santorini, Greece","Norbert Nagel · CC BY-SA 3.0"],
+["p75",2,63.6156,-19.9886,"Seljalandsfoss, Islande","Seljalandsfoss, Iceland","Jon Gretarsson · CC BY-SA 3.0"],
+["p76",2,-34.6345,-58.3631,"La Boca, Buenos Aires, Argentine","La Boca, Buenos Aires, Argentina","Rod Waddington from Kergunyah, Australia · CC BY-SA 2.0"],
+["p77",2,48.0741,7.359,"Petite Venise, Colmar, France","Little Venice, Colmar, France","Jorge Franganillo from Barcelona, Spain · CC BY 2.0"]
+];
+/* practice photos, never used in real rounds */
+const GEO_P=[
+["p78",1,48.8584,2.2945,"Tour Eiffel, Paris, France","Eiffel Tower, Paris, France","Vlad Shtelts (Stelz) · CC BY-SA 3.0"],
+["p79",1,50.8949,4.3415,"Atomium, Bruxelles, Belgique","Atomium, Brussels, Belgium","Horst J. Meuter · CC BY-SA 4.0"],
+["p80",1,55.9486,-3.1999,"Château d'Édimbourg, Écosse","Edinburgh Castle, Scotland","Chris Fleming from UK · CC BY-SA 2.0"]
+];
+let G={phase:null},gTimer=null,gRounds=5,gSecs=90,gLvl=1,gMap=null,gLib=null,gStyleP=null;
+const gURL=p=>new URL('geo/'+p,location.href.split('#')[0]).href;
+const gPhoto=id=>gURL('photos/'+id+'.jpg');
+const gName=q=>EN_ON()?q[5]:q[4];
+function gKm(a,b,c,d){const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742*Math.asin(Math.min(1,Math.sqrt(x)))}
+const gDist=d=>(d<10?dec(d.toFixed(1)):nf(Math.round(d)))+' km';
+function gLoad(){return gLib||(gLib=(async()=>{const l=document.createElement('link');l.rel='stylesheet';l.href=gURL('maplibre-gl.css');document.head.appendChild(l);await loadJS(gURL('maplibre-gl.js'))})().catch(e=>{gLib=null;throw e}))}
+const gPlain=()=>({version:8,sources:{w:{type:'geojson',data:gURL('world.json')}},layers:[{id:'b',type:'background',paint:{'background-color':'#9fd8f5'}},{id:'f',type:'fill',source:'w',paint:{'fill-color':'#f4f1e6'}},{id:'l',type:'line',source:'w',paint:{'line-color':'#8a8573','line-width':1}}]});
+/* real map, with place names in the language of the evening */
+function gStyle(){return gStyleP||(gStyleP=(async()=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),7000);
+  try{const r=await fetch('https://tiles.openfreemap.org/styles/liberty',{signal:ac.signal});if(!r.ok)throw 0;const s=await r.json(),l=EN_ON()?'en':'fr';
+    for(const y of s.layers)if(y.layout&&/"name/.test(JSON.stringify(y.layout['text-field']||'')))y.layout['text-field']=['coalesce',['get','name:'+l],['get','name_'+l],['get','name:latin'],['get','name']];
+    return s}catch(_){gStyleP=null;return gPlain()}finally{clearTimeout(t)}})())}
+async function gMake(el,o){await gLoad();const style=await gStyle();if(!el.isConnected)return null;if(gMap){try{gMap.remove()}catch(_){}gMap=null}
+  const m=new maplibregl.Map({container:el,style:structuredClone(style),center:[10,25],zoom:.6,minZoom:0,maxZoom:18,dragRotate:false,pitchWithRotate:false,touchPitch:false,attributionControl:{compact:true},...o});
+  m.touchZoomRotate.disableRotation();m.keyboard.disableRotation();gMap=m;return m}
+function gPin(html,c,cls=''){const d=document.createElement('div');d.className='gpin '+cls;d.style.setProperty('--c',c);d.innerHTML=`<span>${html}</span>`;return d}
+
+/* host */
+function gPool(){const used=new Set(S.gu||[]),a=GEO.filter(q=>gLvl===3||q[1]===gLvl);return shuffle(a.filter(q=>!used.has(q[0]))).concat(shuffle(a.filter(q=>used.has(q[0]))))}
+function startGeo(){PR=false;const qs=gPool().slice(0,gRounds);G={phase:'play',qs,n:qs.length,i:-1,secs:gSecs,tot:S.players.map(()=>0)};gNext()}
+function pracGeo(){PR=true;G={phase:'play',qs:[GEO_P[Math.random()*GEO_P.length|0]],n:1,i:-1,secs:60,tot:S.players.map(()=>0)};gNext()}
+function gNext(){G.i++;G.q=G.qs[G.i];G.qid='g'+Date.now()%1e9;G.pins={};G.res=null;G.phase='play';G.start=Date.now();G.end=G.start+G.secs*1000;
+  if(!PR){S.gu=[...new Set([...(S.gu||[]),G.q[0]])].slice(-200);save()}
+  if(G.qs[G.i+1])new Image().src=gPhoto(G.qs[G.i+1][0]);gLoad().then(gStyle).catch(()=>{});render();scrollTo(0,0);ding();gRunTimer()}
+function gRunTimer(){clearInterval(gTimer);let last=-1;gTimer=setInterval(()=>{if(G.phase!=='play'||view!=='geo'){clearInterval(gTimer);return}
+  const left=Math.max(0,G.end-Date.now()),s=Math.ceil(left/1000),n=$('#gn'),b=$('#gbar');if(n)n.textContent=s;
+  if(b){b.style.width=(left/(G.secs*1000)*100)+'%';b.style.background=s<=10?'var(--red)':'var(--lime)'}
+  if(s!==last&&s<=5&&s>0)tick();last=s;if(left<=0){clearInterval(gTimer);gReveal()}},200)}
+function gOnMsg(m,pid){if(G.phase!=='play'||m.qid!==G.qid||G.pins[pid]?.done)return;const la=m.lat,ln=m.lng;if(!Number.isFinite(la)||!Number.isFinite(ln)||Math.abs(la)>90||Math.abs(ln)>180)return;
+  G.pins[pid]={lat:la,lng:ln,done:!!m.done};if(m.done){tone([1200],.08,'sine');broadcast()}gWho();
+  const exp=S.players.map((_,i)=>i).filter(i=>phoneOn(i)||G.pins[i]);if(exp.every(i=>G.pins[i]?.done)){const q=G.qid;setTimeout(()=>{if(G.qid===q)gReveal()},900)}}
+/* precision points fade with distance; the closest pin gets the winner's bonus (shared on a tie) */
+function gReveal(){if(G.phase!=='play')return;clearInterval(gTimer);G.phase='rev';
+  const d=S.players.map((_,i)=>G.pins[i]?gKm(G.pins[i].lat,G.pins[i].lng,G.q[2],G.q[3]):null),v=d.filter(x=>x!=null),best=v.length?Math.min(...v):null;
+  G.res=d.map(x=>x==null?{d:null,p:0,w:0}:{d:x,w:x===best?1:0,p:Math.round((S.pts.geo*Math.exp(-x/2000)+(x===best?S.pts.geoWin:0))/10)*10});
+  G.res.forEach((r,i)=>G.tot[i]+=r.p);render();scrollTo(0,0);if(v.length){jingle();confetti(120)}else buzz();
+  G.res.forEach((r,i)=>{if(r.p)setTimeout(()=>award(i,r.p,'Où est-ce ?','geo'),2200)})}
+function gState(){const g={ph:'g'+G.phase,qid:G.qid,n:G.i+1,of:G.n};
+  if(G.phase==='play'){g.left=Math.max(0,G.end-Date.now());g.img=G.q[0];g.gd=S.players.map((_,i)=>G.pins[i]?.done?1:0)}
+  if(G.phase==='rev'){g.name=gName(G.q);g.res=G.res.map(r=>[r.d,r.p,r.w])}
+  if(G.phase==='end')g.rp=G.tot;return g}
+function gWho(){const w=$('#gwho');if(!w||!G.q)return;const rev=G.phase==='rev';
+  const ids=S.players.map((_,i)=>i);if(rev)ids.sort((a,b)=>(G.res[a].d??1e9)-(G.res[b].d??1e9));
+  w.innerHTML=ids.map(i=>{const p=S.players[i],n=G.pins[i],r=G.res?.[i];
+    const st=rev?(r.d==null?'Pas d\'épingle':`<span class="pts">+${nf(r.p)}</span><div class="small">${gDist(r.d)}${r.w?' · <b style="color:var(--gold)">le plus proche !</b>':''}</div>`)
+      :n?.done?'Position validée ✓':n?'Ajuste son épingle…':phoneOn(i)?'Cherche sur la carte…':'Pas de téléphone connecté';
+    return `<div class="wb ${n?.done||r?.w?'in':''}" style="--c:${okCol(p.color)}"><div class="av">${pic(p)}</div><b>${esc(p.name)}</b><div class="st">${st}</div></div>`}).join('')}
+async function gShowMap(){const el=$('#gtv'),q=G.q,qid=G.qid;if(!el)return;let m;try{m=await gMake(el,{interactive:true})}catch(_){m=null}
+  if(!m){if(el.isConnected)el.innerHTML='<p style="padding:20px;font-weight:800;color:#000">La carte n\'a pas chargé, mais les distances sont justes.</p>';return}
+  /* keep every pin on the same side of the world as the answer */
+  const near=x=>q[3]+((x-q[3]+540)%360+360)%360-180,pins=S.players.map((p,i)=>G.pins[i]&&{p,c:okCol(p.color),at:[near(G.pins[i].lng),G.pins[i].lat]}).filter(Boolean),T0=[q[3],q[2]];
+  for(const x of pins)new maplibregl.Marker({element:gPin(pic(x.p),x.c),anchor:'bottom'}).setLngLat(x.at).addTo(m);
+  const bb=new maplibregl.LngLatBounds(T0,T0);pins.forEach(x=>bb.extend(x.at));
+  const go=()=>{if(G.qid!==qid||gMap!==m)return;new maplibregl.Marker({element:gPin('🎯','#0a0a0a','tgt'),anchor:'bottom'}).setLngLat(T0).addTo(m);
+    pins.forEach((x,i)=>{m.addSource('ln'+i,{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[x.at,T0]}}});
+      m.addLayer({id:'ln'+i,type:'line',source:'ln'+i,paint:{'line-color':'#0a0a0a','line-width':4,'line-dasharray':[1.5,1.2]}})});
+    m.fitBounds(bb,{padding:{top:90,bottom:40,left:70,right:70},maxZoom:13,duration:reduce?0:1800})};
+  m.once('load',()=>setTimeout(go,900))}
+function rGeo(){if(gMap){try{gMap.remove()}catch(_){}gMap=null}
+  if(!G.phase||G.phase==='setup'){G.phase='setup';const sel=(id,vals,cur,lab)=>`<label style="display:block;margin-top:12px">${lab}<select id="${id}">${vals.map(([v,t])=>`<option value="${v}" ${v===cur?'selected':''}>${t}</option>`).join('')}</select></label>`;
+    app.innerHTML=bar()+`<section class="band f-red">${aura(['#0a0a0a','#fff'],6)}<div class="wrap" style="position:relative"><h1 style="font-size:clamp(40px,7vw,90px)">Où est-ce ?</h1><p style="font-weight:600;max-width:52ch">Une photo prise quelque part dans le monde. Chacun pose son épingle sur la carte de son téléphone. Jusqu'à ${nf(S.pts.geo)} points selon la précision, et ${nf(S.pts.geoWin)} points de bonus pour l'épingle la plus proche.</p></div></section>
+    <section class="band"><div class="wrap two"><div class="panel"><h3>Préparer la partie</h3>
+    ${sel('glv',[[1,'Facile : lieux célèbres'],[2,'Difficile : ouvrez l\'œil'],[3,'Les deux']],gLvl,'Difficulté')}
+    ${sel('grn',[[3,'3 photos'],[5,'5 photos'],[8,'8 photos'],[10,'10 photos']],gRounds,'Nombre de photos')}
+    ${sel('gsec',[[45,'45 secondes'],[60,'60 secondes'],[90,'90 secondes'],[120,'120 secondes']],gSecs,'Temps par photo')}
+    <div class="row" style="margin-top:18px"><button data-act="gstart" style="background:var(--red)">Lancer la partie</button>${pracBtn('gprac')}</div>${pracNote}
+    <p class="note">${GEO.length} photos. Celles déjà jouées reviennent en dernier.</p></div>
+    <div>${joinBox()}<div data-strip style="margin-top:14px"></div></div></div></section>`;refreshScores();drawQR();return}
+  if(G.phase==='end'){const r=S.players.map((p,i)=>({...p,i,score:G.tot[i]||0})).sort((a,b)=>b.score-a.score);
+    app.innerHTML=bar()+`<section class="band f-red" style="min-height:80vh">${aura(['#0a0a0a','#fff'],3)}<div class="wrap" style="position:relative"><h2>Partie terminée</h2><p style="font-weight:600">Points gagnés pendant cette partie</p>
+    ${podium(r)}<div class="row" style="margin-top:24px"><button class="dark" data-act="gagain">Une autre partie</button><button class="line" data-go="home">Retour aux jeux</button></div></div></section>`;return}
+  const rev=G.phase==='rev',q=G.q,img=`<img src="${esc(gPhoto(q[0]))}" alt="Photo à situer">`;
+  app.innerHTML=bar()+`<section class="band" style="padding-top:20px"><div class="wrap"><div data-strip></div>
+   <div class="qhead" style="margin-top:16px"><span class="pill" style="background:var(--red);color:#000">Photo ${G.i+1} sur ${G.n}</span>${rev?'':'<span class="big-n" id="gn"></span>'}</div>
+   ${rev?`<div class="qtext pop" data-notr style="max-width:none;margin:8px 0 16px">${esc(gName(q))}</div><div class="grev"><div class="gbox" id="gtv"></div><figure>${img}<figcaption data-notr>Photo : ${esc(q[6])}</figcaption></figure></div>`
+     :`<div class="bar"><i id="gbar"></i></div><div class="gshot">${img}</div>`}
+   <div class="who" id="gwho"></div>
+   <div class="row" style="justify-content:center;margin-top:20px">${rev?`<button data-act="gnext" style="background:var(--red)">${G.i+1<G.n?'Photo suivante':'Voir les résultats'}</button>`:'<button data-act="greveal">Révéler le lieu</button>'}<button class="line" data-act="gquit">Arrêter la partie</button></div></div></section>`;
+  refreshScores();gWho();if(rev)gShowMap()}
+
+/* phone */
+function gSendPin(done){const m={t:'gp',pid:P.pid,qid:P.gq,lat:P.gpin.lat,lng:P.gpin.lng,done};if(net&&P.pid!=null)net.send(m);
+  if(done)[2000,5000].forEach(t=>setTimeout(()=>{if(P.g?.qid===m.qid&&!P.g.gd?.[m.pid]&&net)net.send(m)},t))}
+function gDropMap(){if(gMap){try{gMap.remove()}catch(_){}gMap=null}}
+function phoneGeo(g,wrapP,head){
+  if(g.ph!=='gplay')gDropMap();
+  if(g.ph==='gend'){app.innerHTML=wrapP('f-red',`<div class="pbig">Partie terminée</div><p style="font-weight:800;font-size:22px">Vous avez gagné ${nf(g.rp?.[P.pid])} points.</p>`);return}
+  if(g.ph==='grev'){const [d,p,w]=g.res?.[P.pid]||[null,0,0];if(w&&P.cf!==g.qid){P.cf=g.qid;confetti(70)}
+    app.innerHTML=wrapP(w?'f-lime':'f-red',`<p style="font-weight:800" data-notr>${esc(g.name)}</p><div class="pbig pop">${d==null?'Pas d\'épingle':gDist(Number(d))}</div><p style="font-weight:800;font-size:22px">${w?'Le plus proche !':'Regardez le grand écran.'}</p>${p?`<p class="disp" style="font-size:30px">+${nf(p)}</p>`:''}`);return}
+  if(g.qid!==P.gq){P.gq=g.qid;P.gpin=null;P.gdone=false;gDropMap()}
+  if(g.gd?.[P.pid])P.gdone=true;P.fend=Date.now()+(Number(g.left)||0);
+  /* keep the live map: only redraw the page for a new photo */
+  if($('#gph')?.dataset.q===g.qid&&gMapOk()){gPhoneUI();return}
+  const id=/^[a-z0-9-]{1,40}$/.test(g.img)?g.img:'';
+  app.innerHTML=`<div class="phone gph" id="gph" data-q="${esc(g.qid)}">${head}<div class="gbox" id="gpm"><p>Chargement de la carte…</p></div>
+    <button class="gthumb" data-act="gzoom" aria-label="Agrandir la photo"><img src="${gPhoto(id)}" alt="Photo à situer"></button>
+    <div class="gfoot"><span class="disp" id="pfn"></span><button data-act="gok" id="gok"></button></div></div>`;
+  gPhoneUI();fTickOn();gPhoneMap()}
+const gMapOk=()=>$('#gpm')&&(!gMap||gMap.getContainer()===$('#gpm'));
+function gPhoneUI(){const b=$('#gok');if(!b)return;b.disabled=!P.gpin||P.gdone;b.textContent=P.gdone?'Validé ! Attendez les autres':P.gpin?'Valider ma position':'Touchez la carte';$('#gph').classList.toggle('done',!!P.gdone)}
+async function gPhoneMap(){const el=$('#gpm'),q=P.gq;let m;try{m=await gMake(el,{})}catch(_){if(el?.isConnected)el.innerHTML='<p>La carte n\'a pas chargé. Vérifiez internet et rechargez la page.</p>';return}
+  if(!m)return;el.querySelector(':scope>p')?.remove();
+  const me=gPin(pic({photo:P.photo,color:okCol(P.g.cols[P.pid])}),okCol(P.g.cols[P.pid])),mk=new maplibregl.Marker({element:me,anchor:'bottom'});
+  if(P.gpin)mk.setLngLat([P.gpin.lng,P.gpin.lat]).addTo(m);
+  m.on('click',e=>{if(P.gdone||P.gq!==q)return;const l=e.lngLat;mk.setLngLat(l).addTo(m);const w=l.wrap();P.gpin={lat:+w.lat.toFixed(5),lng:+w.lng.toFixed(5)};try{navigator.vibrate&&navigator.vibrate(10)}catch(_){}
+    gSendPin(false);gPhoneUI()})}
+
 /* ---------- hitster ---------- */
 const CATS={A:['Artiste solo ou groupe ?','Sorti avant 2000 ?','Année à ±4 ans','Décennie','Année à ±2 ans'],B:['Titre de la chanson','Année exacte','Artiste','Décennie','Année à ±3 ans']};
 const SHORT={A:['Solo ou groupe','Avant 2000 ?','Année ±4','Décennie','Année ±2'],B:['Titre','Année exacte','Artiste','Décennie','Année ±3']};
@@ -1434,7 +1652,7 @@ function rQuick(){const games=ogList();if(!games.includes(Qn))Qn=games[games.len
 function rSettings(){const L=S.lang||'fr';
   app.innerHTML=bar()+`<section class="band"><div class="wrap two"><div class="panel"><h3>Langue de la soirée</h3><p class="muted small">Le français et l'anglais ont chacun leurs propres questions, sondages, mots et séries de rythme. Les téléphones suivent automatiquement.</p>
   <div class="row" style="margin-bottom:24px">${[['fr','🇫🇷 Français'],['en','🇬🇧 English']].map(([k,t])=>`<button data-notr class="${k===L?'':'line'}" data-lang="${k}" aria-pressed="${k===L}">${t}</button>`).join('')}</div><h3>Points</h3><div class="row" style="margin-top:12px">
-  ${[['triv','Bonne réponse au quiz'],['trivBonus','Bonus rapidité max (quiz)'],['hit','Bonne réponse Hitster'],['bingo','Bingo Hitster'],['beat','Rythme : par niveau'],['beatPerfect','Rythme : bonus parfait'],['feud','Sondage : points ×'],['feudTop','Sondage : bonus réponse n°1'],['word','Mot mystère : mot trouvé'],['wordTry','Mot mystère : par essai économisé'],['wordSpeed','Mot mystère : bonus rapidité max']].map(([k,l])=>`<label style="flex:1;min-width:150px" class="small">${l}<input type="number" step="50" data-pts="${k}" value="${S.pts[k]}"></label>`).join('')}</div>
+  ${[['triv','Bonne réponse au quiz'],['trivBonus','Bonus rapidité max (quiz)'],['hit','Bonne réponse Hitster'],['bingo','Bingo Hitster'],['beat','Rythme : par niveau'],['beatPerfect','Rythme : bonus parfait'],['feud','Sondage : points ×'],['feudTop','Sondage : bonus réponse n°1'],['word','Mot mystère : mot trouvé'],['wordTry','Mot mystère : par essai économisé'],['wordSpeed','Mot mystère : bonus rapidité max'],['geo','Où est-ce ? : précision max'],['geoWin','Où est-ce ? : bonus le plus proche']].map(([k,l])=>`<label style="flex:1;min-width:150px" class="small">${l}<input type="number" step="50" data-pts="${k}" value="${S.pts[k]}"></label>`).join('')}</div>
   <h3 style="margin-top:24px">Nouvelle soirée</h3><p class="muted small">« Garder les joueurs » remet tous les scores et le récap à zéro, les noms et les photos restent. « Tout effacer » repart de zéro : 4 joueurs vierges, sans photos, et un nouveau QR code (les anciens liens ne marchent plus).</p>
   <div class="row"><button style="background:var(--red)" data-act="reset">Nouvelle soirée, garder les joueurs</button><button class="line" data-act="wipe">Tout effacer</button></div>
   <h3 style="margin-top:24px">Photos</h3><p class="muted small">Les photos restent uniquement sur cet appareil et ne sont jamais envoyées en ligne.</p><button class="line" data-act="nophotos" ${S.players.some(p=>p.photo)?'':'disabled'}>Supprimer toutes les photos</button></div>
@@ -1457,6 +1675,8 @@ function wrapped(){
   if(fe[0].v)sl.push(['f-ice',lab('Le plus dans la moyenne')+`<div class="ph">${pic(fe[0])}</div><div class="big">${esc(fe[0].name)}</div>`+txt(`${fe[0].v.toLocaleString(LOC())} points au grand sondage. Pense exactement comme tout le monde, et c'est un compliment.`)]);
   const wo=S.players.map((p,i)=>({...p,i,v:S.log.filter(l=>l.pid===i&&l.g==='word').length})).sort((a,b)=>b.v-a.v);
   if(wo[0].v)sl.push(['f-lime',lab('Le roi des mots')+`<div class="ph">${pic(wo[0])}</div><div class="big">${esc(wo[0].name)}</div>`+txt(`${wo[0].v} mot${wo[0].v>1?'s':''} mystère trouvé${wo[0].v>1?'s':''}. Le dictionnaire a un nouveau patron.`)]);
+  const ge=S.players.map((p,i)=>({...p,i,v:S.log.filter(l=>l.pid===i&&l.g==='geo').reduce((a,l)=>a+l.pts,0)})).sort((a,b)=>b.v-a.v);
+  if(ge[0].v)sl.push(['f-pink',lab('Le GPS humain')+`<div class="ph">${pic(ge[0])}</div><div class="big">${esc(ge[0].name)}</div>`+txt(`${nf(ge[0].v)} points à pointer la carte du doigt. Ne se perd jamais, paraît-il.`)]);
   sl.push(['f-gold',lab('Le ticket de caisse')+`<div class="receipt"><div style="text-align:center;font-weight:700">XMAS GAME NIGHT ’26<br>${new Date().toLocaleDateString(LOC())}</div><hr>${r.map((p,k)=>`<div class="ln"><span>${k+1}. ${esc(p.name.toUpperCase())}</span><span>${p.score.toLocaleString(LOC())}</span></div>`).join('')}<hr><div class="ln"><b>TOTAL</b><b>${tot.toLocaleString(LOC())}</b></div><div style="text-align:center;margin-top:8px">MERCI D'AVOIR JOUÉ</div></div>`]);
   sl.push(['f-red',lab('Votre champion')+podium(r)+`<div class="big" style="font-size:clamp(30px,6vw,72px);margin-top:18px">Joyeux Noël, ${esc(r[0].name)} !</div>`,true]);
   const o=document.createElement('div');let i=0,tm=null;
@@ -1486,6 +1706,7 @@ function renderPhone(){
       <div class="pc" style="--c:${col};max-width:280px;margin:16px 0"><div class="ph">${pic(myP)}<label class="cam">${P.photo?'Reprendre':'Prendre un selfie'}<input type="file" accept="image/*" capture="user" id="myphoto"></label></div>
       <div class="bd"><input type="text" id="myname" maxlength="24" value="${esc(P.name||g.names[P.pid])}" aria-label="Votre nom"></div></div>
       <div class="row"><button class="dark" data-act="saveme">C'est parti</button><button class="line" data-act="switchme">Je suis quelqu'un d'autre</button></div>`);return}
+  if(['gplay','grev','gend'].includes(g.ph)){phoneGeo(g,wrapP,head);return}
   if(['wplay','wrev','wend'].includes(g.ph)){phoneWord(g,wrapP,head);return}
   if(['fans','fvote','fvoted','frev','fend','ffi'].includes(g.ph)){phoneFeud(g,wrapP,head);return}
   if(g.ph==='q'&&g.qid){
@@ -1560,6 +1781,14 @@ document.addEventListener('click',async e=>{
    case 'wnext':if(W.i+1<W.n)wNext();else{W.phase='end';render();confetti(220);jingle();sleigh()}break;
    case 'wagain':W={phase:'setup'};render();break;
    case 'wquit':if(await ask('Arrêter cette partie ? Les points déjà marqués restent.')){clearInterval(wTimer);W={phase:'setup'};render()}break;
+   case 'gstart':gRounds=+$('#grn').value;gSecs=+$('#gsec').value;gLvl=+$('#glv').value;startGeo();break;
+   case 'gprac':pracGeo();break;
+   case 'greveal':gReveal();break;
+   case 'gnext':if(G.i+1<G.n)gNext();else{G.phase='end';render();confetti(220);jingle();sleigh()}break;
+   case 'gagain':G={phase:'setup'};render();break;
+   case 'gquit':if(await ask('Arrêter cette partie ? Les points déjà marqués restent.')){clearInterval(gTimer);G={phase:'setup'};render()}break;
+   case 'gzoom':b.classList.toggle('big');break;
+   case 'gok':if(P.gpin&&!P.gdone){P.gdone=true;gSendPin(true);tone([988],.1);gPhoneUI()}break;
    case 'fdone':fDone();break;
    case 'bstart':PR=false;startBeat();break;
    case 'bprac':pracBeat();break;
@@ -1575,7 +1804,7 @@ document.addEventListener('click',async e=>{
    case 'hnone':buzz();H.right=[];H.end=0;rHit();break;
    case 'nophotos':if(await ask('Supprimer toutes les photos des joueurs de cet appareil ?')){S.players.forEach(p=>delete p.photo);save();render()}break;
    case 'reset':if(await ask('Commencer une nouvelle soirée ? Tous les scores et le récap repartent à zéro. Les joueurs et leurs photos restent.')){leavePractice();resetGames();S.players.forEach(p=>p.score=0);S.log=[];S.fast=null;save();render();confetti(80)}break;
-   case 'wipe':if(await ask('Tout effacer ? Joueurs, photos, scores et récap seront supprimés de cet appareil, et un nouveau QR code sera créé.')){const keep={og:[],sound:S.sound,myqs:S.myqs,pts:S.pts,blat:S.blat,fu:S.fu,wu:S.wu};
+   case 'wipe':if(await ask('Tout effacer ? Joueurs, photos, scores et récap seront supprimés de cet appareil, et un nouveau QR code sera créé.')){const keep={og:[],sound:S.sound,myqs:S.myqs,pts:S.pts,blat:S.blat,fu:S.fu,wu:S.wu,gu:S.gu};
      try{localStorage.setItem('xgn1',JSON.stringify({...structuredClone(DEF),...keep,code:null,key:null}))}catch(_){}location.reload()}break;
   }});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fin'){e.preventDefault();fSend()}if(e.key==='Enter'&&e.target.id==='ognew'){e.preventDefault();$('[data-act=ogadd]')?.click()}if(e.key==='Enter'&&e.target.dataset?.ogn!=null){e.preventDefault();document.querySelector(`[data-ogok="${e.target.dataset.ogn}"]`)?.click()}});
