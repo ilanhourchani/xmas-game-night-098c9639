@@ -109,8 +109,8 @@ select option{color:#000}
 .phone-g .wrow{grid-template-columns:repeat(5,min(15vw,62px));gap:6px}.phone-g{gap:6px}.phone-g .wrow i{height:min(15vw,62px);font-size:28px;border-radius:10px;background:#ffffff1a;border:2px solid #ffffff22}
 .phone-g .wrow i.t{border-color:#fff;background:#ffffff26}.phone-g .wrow i.s0,.phone-g .wrow i.s1,.phone-g .wrow i.s2{border-color:transparent;animation:flip .4s ease-out}
 .wrow.shake{animation:shk .08s linear 5}
-.wkb{display:flex;flex-direction:column;gap:6px;margin-top:auto}.wkb div{display:flex;gap:4px;justify-content:center}
-.wkb button{flex:1;min-width:0;min-height:54px;padding:0;border-radius:8px;background:#ffffff2e;color:#fff;font-weight:900;font-size:18px}
+html,button{touch-action:manipulation}.wkb{display:flex;flex-direction:column;gap:6px;margin-top:auto}.wkb div{display:flex;gap:4px;justify-content:center}
+.wkb button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;flex:1;min-width:0;min-height:54px;padding:0;border-radius:8px;background:#ffffff2e;color:#fff;font-weight:900;font-size:18px}
 .wkb button.wide{flex:1.6;font-size:16px}.wkb button.s2{background:var(--lime);color:#000}.wkb button.s1{background:var(--gold);color:#000}.wkb button.s0{background:#2a2a2a;color:#777}
 .wword{display:flex;gap:10px;justify-content:center;margin:18px 0 6px}.wword i{width:clamp(56px,9vw,100px);height:clamp(56px,9vw,100px);border-radius:16px;background:var(--card);border:3px solid #ffffff33;display:grid;place-items:center;font-style:normal;font-family:Unbounded;font-weight:900;font-size:clamp(30px,5vw,58px)}
 .wword.open i{background:var(--lime);color:#000;border-color:var(--lime);animation:flip .6s ease-out both}
@@ -1498,6 +1498,9 @@ function renderPhone(){
   app.innerHTML=wrapP('f-ice',`<div class="pbig">Regardez le grand écran</div><p style="font-weight:700">${g.ph==='hit'?'C\'est l\'heure de Hitster Bingo. Sortez votre carte et un stylo.':'Les questions des jeux apparaîtront ici.'}</p>`)}
 
 /* ================= events ================= */
+/* Phone keyboard of Le mot mystère: act on the touch itself, so quick taps (like ⌫ ⌫ ⌫) never turn into a double-tap zoom on iPhone. */
+document.addEventListener('touchend',e=>{const b=e.target.closest?.('[data-wk]');if(!b||e.touches.length)return;e.preventDefault();wKey(b.dataset.wk)},{passive:false});
+document.addEventListener('dblclick',e=>{if(e.target.closest?.('.wkb'))e.preventDefault()});
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.go){go(d.go);return}
