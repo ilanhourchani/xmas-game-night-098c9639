@@ -706,12 +706,15 @@ function readPhoto(file){return new Promise((res,rej)=>{const img=new Image(),u=
   img.onerror=rej;img.src=u})}
 
 /* ================= scoring ================= */
-function award(pid,pts,why,g,el){
-  if(!pts||!S.players[pid])return;if(PR){floatPts(el||document.querySelector(`[data-pl="${pid}"]`),(pts>0?'+':'')+pts+' (essai)');return}S.players[pid].score+=pts;S.log.unshift({pid,pts,why,g,t:Date.now()});S.log=S.log.slice(0,3000);save();
+/* pr: whether the points belong to a practice round. Delayed awards pass the value from when the round was
+   played, so leaving practice before the animation ends can't turn practice points into real ones. */
+function award(pid,pts,why,g,el,pr=PR){
+  if(!pts||!S.players[pid])return;if(pr){floatPts(el||document.querySelector(`[data-pl="${pid}"]`),(pts>0?'+':'')+pts+' (essai)');return}S.players[pid].score+=pts;S.log.unshift({pid,pts,why,g,t:Date.now()});S.log=S.log.slice(0,3000);save();
   floatPts(el||document.querySelector(`[data-pl="${pid}"]`),(pts>0?'+':'')+pts);refreshScores();broadcast()}
 function undo(){const l=S.log.shift();if(!l)return;S.players[l.pid].score-=l.pts;if(l.g==='hit'&&H.x)H.x[l.pid]=Math.max(0,H.x[l.pid]-Math.sign(l.pts));save();render()}
 const ranked=()=>S.players.map((p,i)=>({...p,i})).sort((a,b)=>b.score-a.score);
 function leaderIdx(){const r=ranked();return r[0].score>0&&r[0].score>(r[1]?.score??-1)?r[0].i:-1}
+function awardLater(ms,pid,pts,why,g,el){const pr=PR;setTimeout(()=>award(pid,pts,why,g,el,pr),ms)}
 const ord=n=>n===1?'1re':n+'e';
 function cardsHTML(){const L=leaderIdx(),r=ranked();
   return `<div class="cards">${S.players.map((p,i)=>{const rk=r.findIndex(x=>x.i===i)+1;return `<div class="tc ${i===L?'lead':''}" data-pl="${i}" style="--c:${okCol(p.color)}"><div class="ph">${pic(p)}${p.score?`<span class="rk">#${rk}</span>`:''}${i===L?'<span class="lead-b">En tête</span>':''}</div><div class="bd"><div class="nm">${esc(p.name)}</div><div class="sc">${p.score.toLocaleString(LOC())}</div><div class="tag">${phoneOn(i)?'Téléphone connecté':p.score?ord(rk)+' place':'Prêt à jouer'}</div></div></div>`}).join('')}</div>`}
@@ -898,7 +901,7 @@ function reveal(){if(T.phase!=='q')return;clearInterval(timerId);T.phase='rev';c
     T.got[i]=pts;T.gotTotal[i]+=pts});
   T.fastest=-1;let best=1e12;S.players.forEach((p,i)=>{const a=T.ans[i];if(T.got[i]&&a.ms<best){best=a.ms;T.fastest=i}});
   render();const right=Object.values(T.got).filter(v=>v>0).length;right?ding():buzz();
-  S.players.forEach((p,i)=>{if(T.got[i])setTimeout(()=>award(i,T.got[i],'Quiz','triv'),400)});
+  S.players.forEach((p,i)=>{if(T.got[i])awardLater(400,i,T.got[i],'Quiz','triv')});
   if(right===S.players.length)confetti(90)}
 function rTrivia(){
   if(T.phase==='setup'){const mq=myQs().length;
@@ -1137,7 +1140,7 @@ function fResolve(force){if(F.phase!=='vote')return;clearTimeout(fVoteT);
 function fStartReveal(){F.phase='rev';F.step=-1;F.roll=null;render();fBedStart();fRevT=setTimeout(fStep,1400)}
 function fFinders(k){return Object.keys(F.res).map(Number).filter(pid=>F.res[pid].some(o=>o.st==='ok'&&o.k===k))}
 function fOpen(k){F.open.add(k);F.roll=null;const who=fFinders(k);const base=F.q[1][k][1]*S.pts.feud;
-  who.forEach(pid=>{const pts=(base+(k===0?S.pts.feudTop:0))*fMul();F.rp[pid]+=pts;F.tot[pid]+=pts;setTimeout(()=>award(pid,pts,F.fin?'Finale du Grand Sondage':'Grand Sondage','feud',document.querySelector(`[data-ft="${k}"]`)),350)});
+  who.forEach(pid=>{const pts=(base+(k===0?S.pts.feudTop:0))*fMul();F.rp[pid]+=pts;F.tot[pid]+=pts;awardLater(350,pid,pts,F.fin?'Finale du Grand Sondage':'Grand Sondage','feud',document.querySelector(`[data-ft="${k}"]`))});
   return who.length}
 function fMisses(){F.step=6;F.roll=null;fBedStop();const miss=Object.values(F.res).some(r=>r.some(o=>o.st==='miss'));render();if(miss){bigX();if(!S.sound||!fAC())buzz();else{const t=AC.currentTime+.05;fBrass(t,[147,156],.5,.12)}}}
 /* each tile: drumroll, then the flip with a cymbal; #1 gets a long rising roll and a fanfare */
@@ -1274,7 +1277,7 @@ function wOnMsg(m,pid){if(m.t!=='wg'||W.phase!=='play'||m.qid!==W.qid||W.done[pi
 function wReveal(){if(W.phase!=='play')return;clearInterval(wTimer);W.phase='rev';
   let best=-1,bm=1e12;S.players.forEach((_,i)=>{const d=W.done[i];W.rp[i]=wPts(d);W.tot[i]+=W.rp[i];if(d&&d.ok&&d.ms<bm){bm=d.ms;best=i}});W.fastest=best;
   render();const any=W.rp.some(v=>v>0);any?jingle():buzz();if(any)confetti(120);
-  S.players.forEach((_,i)=>{if(W.rp[i])setTimeout(()=>award(i,W.rp[i],'Mot mystère','word'),500)})}
+  S.players.forEach((_,i)=>{if(W.rp[i])awardLater(500,i,W.rp[i],'Mot mystère','word')})}
 function wState(){const g={ph:'w'+W.phase,qid:W.qid,n:W.i+1,of:W.n};
   if(W.phase==='play'){g.left=Math.max(0,W.end-Date.now());g.wr=W.rows.map(r=>r.map(x=>x.w+x.c));g.wd=S.players.map((_,i)=>W.done[i]?(W.done[i].ok?1:2):0)}
   if(W.phase==='rev'){g.word=W.word;g.rp=W.rp;g.wr=W.rows.map(r=>r.map(x=>x.w+x.c))}
@@ -1457,7 +1460,7 @@ function gReveal(){if(G.phase!=='play')return;clearInterval(gTimer);G.phase='rev
   const d=S.players.map((_,i)=>G.pins[i]?gKm(G.pins[i].lat,G.pins[i].lng,G.q[2],G.q[3]):null),v=d.filter(x=>x!=null),best=v.length?Math.min(...v):null;
   G.res=d.map(x=>x==null?{d:null,p:0,w:0}:{d:x,w:x===best?1:0,p:Math.round((S.pts.geo*Math.exp(-x/2000)+(x===best?S.pts.geoWin:0))/10)*10});
   G.res.forEach((r,i)=>G.tot[i]+=r.p);render();scrollTo(0,0);if(v.length){jingle();confetti(120)}else buzz();
-  G.res.forEach((r,i)=>{if(r.p)setTimeout(()=>award(i,r.p,'Où est-ce ?','geo'),2200)})}
+  G.res.forEach((r,i)=>{if(r.p)awardLater(2200,i,r.p,'Où est-ce ?','geo')})}
 function gState(){const g={ph:'g'+G.phase,qid:G.qid,n:G.i+1,of:G.n};
   if(G.phase==='play'){g.left=Math.max(0,G.end-Date.now());g.img=G.q[0];g.gd=S.players.map((_,i)=>G.pins[i]?.done?1:0)}
   if(G.phase==='rev'){g.name=gName(G.q);g.res=G.res.map(r=>[r.d,r.p,r.w])}
