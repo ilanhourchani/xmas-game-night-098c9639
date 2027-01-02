@@ -1218,10 +1218,14 @@ function rFeud(){
 
 /* phone side */
 let fTick=null;
+/* The phone's countdown comes from the host's last state. Only a new state may move it: re-drawing the
+   screen after a key press must not (it used to restart the clock from the old value). */
+function setFend(g){if(P.fendG===g)return;P.fendG=g;P.fend=Date.now()+(Number(g.left)||0)}
+const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function phoneFeud(g,wrapP,head){
   if(g.ph==='fans'){
     if(g.qid!==P.fq){P.fq=g.qid;P.fl=[];P.fd=false;P.fv=null}
-    P.fend=Date.now()+(Number(g.left)||0);
+    setFend(g);
     if(g.only!=null&&g.only!==P.pid){app.dataset.fk='';app.innerHTML=wrapP('f-red',`<div class="pbig">Finale !</div><p style="font-weight:700;font-size:20px">${esc(g.names[g.only])} joue seul. Regardez ses réponses arriver sur le grand écran.</p>`);return}
     const done=P.fd||P.fl.length>=g.max,key=g.qid+':'+P.fl.length+':'+done;
     if(app.dataset.fk===key&&$('#fin'))return;app.dataset.fk=key;
@@ -1241,7 +1245,7 @@ function phoneFeud(g,wrapP,head){
   const pts=Number(g.rp?.[P.pid])||0;
   if(g.ph==='fend'){app.innerHTML=wrapP('f-gold',`<div class="pbig">Sondage terminé</div><p style="font-weight:800;font-size:22px">Vous avez gagné ${pts.toLocaleString(LOC())} points.</p>`);return}
   app.innerHTML=wrapP(pts?'f-lime':'f-ice',`<div class="pbig">${pts?'+'+pts.toLocaleString(LOC()):'Regardez l\'écran'}</div><p style="font-weight:700">Les réponses se dévoilent sur le grand écran.</p>`)}
-function fTickOn(){if(fTick)return;fTick=setInterval(()=>{const el=$('#pfn');if(el&&P.fend)el.textContent=Math.max(0,Math.ceil((P.fend-Date.now())/1000))+' s'},250)}
+function fTickOn(){if(fTick)return;fTick=setInterval(()=>{const el=$('#pfn');if(el&&P.fend){const s=Math.max(0,Math.ceil((P.fend-Date.now())/1000));el.textContent=P.g?.ph==='wplay'?mmss(s):s+' s'}},250)}
 function fSend(){const i=$('#fin'),g=P.g;if(!i||!g||g.ph!=='fans')return;const t=i.value.trim().slice(0,40);if(!t){i.focus();return}
   if(P.fl.some(x=>fnorm(x).join(' ')===fnorm(t).join(' '))){i.value='';i.placeholder='Déjà envoyée, essayez autre chose';i.focus();return}
   P.fl.push(t);const done=P.fl.length>=(Number(g.max)||3);if(net&&P.pid!=null)net.send({t:'fa',pid:P.pid,qid:P.fq,list:P.fl,done});tone([988],.08);try{navigator.vibrate&&navigator.vibrate(25)}catch(_){}renderPhone()}
@@ -1264,7 +1268,7 @@ function wNext(){W.i++;W.word=W.words[W.i];W.qid='w'+Date.now()%1e9;W.rows=S.pla
   W.start=Date.now();W.end=W.start+wSecs*1000;if(!PR){S.wu=[...new Set([...(S.wu||[]),W.word])].slice(-150);save()}render();ding();wRunTimer()}
 function wRunTimer(){clearInterval(wTimer);let last=-1;wTimer=setInterval(()=>{if(W.phase!=='play'||view!=='word'){clearInterval(wTimer);return}
   const left=Math.max(0,W.end-Date.now()),s=Math.ceil(left/1000);const n=$('#wn'),b=$('#wbar');
-  if(n)n.textContent=s>=60?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):s;if(b){b.style.width=(left/(wSecs*1000)*100)+'%';b.style.background=s<=10?'var(--red)':'var(--lime)'}
+  if(n)n.textContent=mmss(s);if(b){b.style.width=(left/(wSecs*1000)*100)+'%';b.style.background=s<=10?'var(--red)':'var(--lime)'}
   if(s!==last&&s<=5&&s>0)tick();last=s;if(left<=0)wReveal()},200)}
 const wPts=d=>d&&d.ok?Math.round((S.pts.word+S.pts.wordTry*(6-d.n)+S.pts.wordSpeed*Math.max(0,1-d.ms/(wSecs*1000)))/10)*10:0;
 function wOnMsg(m,pid){if(m.t!=='wg'||W.phase!=='play'||m.qid!==W.qid||W.done[pid])return;const rows=W.rows[pid];if(!rows||m.k!==rows.length||rows.length>=6)return;
@@ -1313,7 +1317,7 @@ function phoneWord(g,wrapP,head){
   if(g.ph==='wrev'){const pts=Number(g.rp?.[P.pid])||0;const ok=rows.some(r=>r.c==='22222');if(ok&&P.cf!==g.qid){P.cf=g.qid;confetti(70)}
     app.innerHTML=wrapP(ok?'f-lime':'f-ice',`<p style="font-weight:800">Le mot était</p><div class="pbig">${esc(String(g.word||'').toUpperCase())}</div><p style="font-weight:800;font-size:22px">${ok?'+'+pts.toLocaleString(LOC())+' points':'Pas trouvé cette fois'}</p>`);return}
   if(g.ph==='wend'){app.innerHTML=wrapP('f-ice',`<div class="pbig">Partie terminée</div><p style="font-weight:800;font-size:22px">Vous avez gagné ${(Number(g.rp?.[P.pid])||0).toLocaleString(LOC())} points.</p>`);return}
-  const done=g.wd?.[P.pid];P.fend=Date.now()+(Number(g.left)||0);if(P.wpend&&(rows.length>P.wpend.k||P.wpend.q!==g.qid))P.wpend=null;
+  const done=g.wd?.[P.pid];setFend(g);if(P.wpend&&(rows.length>P.wpend.k||P.wpend.q!==g.qid))P.wpend=null;
   const ks={};rows.forEach(r=>[...r.w].forEach((l,i)=>{ks[l]=Math.max(ks[l]??-1,+r.c[i])}));
   const cur=done?null:{w:(P.wpend?P.wpend.w:P.wt).padEnd(5,' '),c:'-----'};
   const all=rows.concat(cur?[cur]:[]);
@@ -1321,7 +1325,7 @@ function phoneWord(g,wrapP,head){
   P.wshake=false;
   const kb=done?'':`<div class="wkb">${WKB.map(r=>`<div>${[...r].map(l=>l==='>'?'<button data-wk="ok" class="wide">OK</button>':l==='<'?'<button data-wk="del" class="wide">⌫</button>':`<button data-wk="${l}" class="${ks[l]!=null?'s'+ks[l]:''}">${l.toUpperCase()}</button>`).join('')}</div>`).join('')}</div>`;
   const msg=done===1?'Trouvé ! Attendez les autres.':done===2?'Plus d\'essais. Le mot sera révélé à la fin.':P.wmsg||'';
-  app.innerHTML=`<div class="phone">${head}<div class="body" style="justify-content:flex-start;padding:12px"><div class="row" style="justify-content:space-between"><span class="pill" style="background:var(--ice);color:#000">Mot ${Number(g.n)||''} sur ${Number(g.of)||''}</span><span class="disp" style="font-size:26px" id="pfn"></span></div>
+  app.innerHTML=`<div class="phone">${head}<div class="body" style="justify-content:flex-start;padding:12px"><div class="row" style="justify-content:space-between"><span class="pill" style="background:var(--ice);color:#000">Mot ${Number(g.n)||''} sur ${Number(g.of)||''}</span><span class="disp" style="font-size:26px" id="pfn">${mmss(Math.max(0,Math.ceil(((P.fend||0)-Date.now())/1000)))}</span></div>
     ${grid}<p style="font-weight:800;text-align:center;min-height:24px;margin:6px 0">${esc(msg)}</p>${kb}</div></div>`;fTickOn()}
 function wKey(k){const g=P.g;if(!g||g.ph!=='wplay'||P.wpend)return;const rows=g.wr?.[P.pid]||[];P.wmsg='';
   if(k==='del')P.wt=P.wt.slice(0,-1);
@@ -1511,7 +1515,7 @@ function phoneGeo(g,wrapP,head){
   if(g.ph==='grev'){const [d,p,w]=g.res?.[P.pid]||[null,0,0];if(w&&P.cf!==g.qid){P.cf=g.qid;confetti(70)}
     app.innerHTML=wrapP(w?'f-lime':'f-red',`<p style="font-weight:800" data-notr>${esc(g.name)}</p><div class="pbig pop">${d==null?'Pas d\'épingle':gDist(Number(d))}</div><p style="font-weight:800;font-size:22px">${w?'Le plus proche !':'Regardez le grand écran.'}</p>${p?`<p class="disp" style="font-size:30px">+${nf(p)}</p>`:''}`);return}
   if(g.qid!==P.gq){P.gq=g.qid;P.gpin=null;P.gdone=false;gDropMap()}
-  if(g.gd?.[P.pid])P.gdone=true;P.fend=Date.now()+(Number(g.left)||0);
+  if(g.gd?.[P.pid])P.gdone=true;setFend(g);
   /* keep the live map: only redraw the page for a new photo */
   if($('#gph')?.dataset.q===g.qid&&gMapOk()){gPhoneUI();return}
   const id=/^[a-z0-9-]{1,40}$/.test(g.img)?g.img:'';
